@@ -1,5 +1,5 @@
 """Analisi di un atleta a blocchi, da una gara all'altra: volume, intensità, efficienza (passo a parità di FC e FC a
-parità di passo), economia di corsa, lunghi, gare e recupero. Metodo e lettura dei numeri in ANALISI.md.
+parità di passo), economia di corsa, lunghi, gare e recupero. Metodo nelle note locali.
 
 Uso:  .venv\\Scripts\\python analisi.py davide-mariotti
 Legge  data/<atleta>/garmin.js, data/<atleta>/act/*.js, data/<atleta>/gare.json (gare: date, nome, km)

@@ -9,3 +9,4 @@ piano.js
 firestore.rules
 CHROME.md
 chrome/
+.claude/

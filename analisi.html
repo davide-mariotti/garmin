@@ -95,7 +95,7 @@
       </div></section>
 
     <section class="method card"><h3 style="color:var(--text-1)">Come sono calcolati i numeri</h3>
-      <p>I blocchi vanno dal giorno dopo una gara al giorno della gara successiva. Le zone sono quelle attuali per tutti i blocchi. La FC a passo fisso usa solo giri stabili e passo corretto per la pendenza, e i blocchi più lunghi di 20 settimane sono divisi in due per non mescolare inverno ed estate. Il VO2max è la stima di Garmin. La deriva cardiaca confronta la prima e la seconda metà dei lunghi a passo costante. Il metodo completo, per rifare l’analisi dopo ogni gara, è in <code>garmin/ANALISI.md</code>.</p></section>
+      <p>I blocchi vanno dal giorno dopo una gara al giorno della gara successiva. Le zone sono quelle attuali per tutti i blocchi. La FC a passo fisso usa solo giri stabili e passo corretto per la pendenza, e i blocchi più lunghi di 20 settimane sono divisi in due per non mescolare inverno ed estate. Il VO2max è la stima di Garmin. La deriva cardiaca confronta la prima e la seconda metà dei lunghi a passo costante. Il metodo viene rifatto dopo ogni gara.</p></section>
   </div>
 </main>
 </div>
@@ -106,7 +106,7 @@ await garminPlan();  // solo per la voce "Piano gare" nella barra laterale
 renderSidebar('analisi', (D?.activities || [])[0]?.ownerFullName, D ? `Dati del ${new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}` : '');
 registerTheme();
 if (!A) {
-  $('#an').innerHTML = '<div class="card" style="max-width:640px"><h3>Nessuna analisi per questo atleta</h3><p class="sub" style="margin:6px 0 0">L’analisi si crea dopo almeno una gara: elenco delle gare, calcolo dei blocchi con <code>analisi.py</code> e commento scritto. Il procedimento è in <code>garmin/ANALISI.md</code>.</p></div>';
+  $('#an').innerHTML = '<div class="card" style="max-width:640px"><h3>Nessuna analisi per questo atleta</h3><p class="sub" style="margin:6px 0 0">L’analisi si crea dopo almeno una gara: elenco delle gare, calcolo dei blocchi con <code>analisi.py</code> e commento scritto.</p></div>';
   return;
 }
 const C = A.coach || {}, pace = s => s ? clock(s) : '–', mY = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('it-IT', { month: 'short', year: 'numeric', timeZone: 'UTC' });
