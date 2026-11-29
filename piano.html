@@ -230,7 +230,7 @@ function dream() {
 }
 
 // ---------- ritmi e calibrazione ----------
-const ZONE_ROWS = ['E', 'L', 'MR', 'G32', 'MP', 'HMP', 'T', 'I', 'R', 'S'];
+const ZONE_ROWS = ['E', 'L', 'G32', 'MP', 'HMP', 'T', 'I', 'R', 'S'];
 function zonesTable() {
   const c = P.calib();
   $('#zones-sub').textContent = `Calcolati da VDOT ${nf(c.vdot, 1)} e soglia ${c.lthr} bpm · i passi sono il riferimento, la FC il limite`;
@@ -318,7 +318,7 @@ function weeksTable() {
   }
   $('#t-weeks').innerHTML = html + '</tbody>';
 }
-const PHASES = { 'Maratona': 'picco, scarico e maratona sotto le 4 ore', 'Recupero': 'solo corsa facile', 'Base': 'aerobica, salite, prima soglia e lunghi con blocchi a 5:30', 'Specifico Massa': 'lunghi con blocchi a 5:30', 'Specifico mezza': 'velocità, soglia e passo mezza',
+const PHASES = { 'Maratona': 'picco, scarico e maratona sotto le 4 ore', 'Recupero': 'solo corsa facile', 'Base': 'aerobica, salite, prima soglia e lunghi con blocchi a passo Massa', 'Specifico Massa': 'lunghi con blocchi a 5:30–5:40', 'Specifico mezza': 'velocità, soglia e passo mezza',
   'Blocco 5 km': 'ripetute brevi e intervalli a passo 5 km', 'Blocco 10 km': 'soglia, intervalli lunghi e passo 10 km', 'Specifico Pisa': 'soglia, passo mezza e lunghi con blocchi a ritmo gara' };
 function actual(s) {
   const runs = RUNS[s.date];
