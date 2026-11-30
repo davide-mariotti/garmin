@@ -44,6 +44,7 @@
 .it .done { display: block; color: var(--text-1); margin-top: 3px; }
 .it .miss { display: block; color: var(--muted); margin-top: 3px; }
 .it:target { outline: 2px solid var(--ink); outline-offset: 1px; }
+.fz:not(.show-past) tr.past { display: none; }
 .rules { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; color: var(--text-2); }
 .rules b { color: var(--text-1); }
 @media (max-width: 700px) {
@@ -79,12 +80,13 @@
     <div class="card s12">
       <h3>Calendario</h3><p class="sub">Settimana per settimana, con le sedute registrate su Garmin. Le serie scendono a 2 negli scarichi e nelle settimane di gara.</p>
       <div class="table-wrap scroll"><table class="fz" id="t-cal"></table></div>
+      <div class="toggles"><button class="btn" type="button" id="cal-past"></button></div>
     </div>
 
     <div class="card s6">
       <h3>Le regole</h3>
       <ol class="rules">
-        <li><b>Subito dopo la corsa facile</b>, non prima: la corsa resta la priorità e lunedì, giovedì e sabato restano di riposo.</li>
+        <li><b>Subito dopo la corsa</b>, non prima: la corsa resta la priorità e lunedì, giovedì e sabato restano di riposo.</li>
         <li><b>Martedì poche gambe</b> (mercoledì c’è la qualità), <b>venerdì le gambe</b>: sabato si riposa e il lungo arriva dopo 48 ore.</li>
         <li><b>3 serie, 2 nelle settimane leggere</b>: le prime due, gli scarichi e le settimane con gara o test.</li>
         <li><b>Gambe a carico graduale</b>: la prima seduta B a corpo libero, poi un manubrio solo (10 kg, al petto negli squat e negli affondi) fino al 6/12, dal 7/12 il carico pieno. Niente pesi nuovi a ridosso della maratona.</li>
@@ -159,9 +161,14 @@ function item(f) {
 const weeks = P.weeks.filter(w => F.some(f => f.week === w));
 $('#t-cal').innerHTML = '<thead><tr><th>Settimana</th><th>Martedì</th><th>Venerdì</th></tr></thead><tbody>' + weeks.map(w => {
   const end = addDays(w.start, 6), now = TODAY >= w.start && TODAY <= end, ff = F.filter(f => f.week === w);
-  return `<tr class="${now ? 'now' : ''}"><td><div class="dates">${P.weekLabel(w.start)} · ${dayMonth(w.start)} – ${dayMonth(end)}</div><div class="ph">${esc(w.phase)}</div></td>
+  return `<tr class="${now ? 'now' : ''}${end < TODAY ? ' past' : ''}"><td><div class="dates">${P.weekLabel(w.start)} · ${dayMonth(w.start)} – ${dayMonth(end)}</div><div class="ph">${esc(w.phase)}</div></td>
     <td data-day="Martedì">${item(ff.find(f => f.kind === 'A'))}</td><td data-day="Venerdì">${item(ff.find(f => f.kind === 'B'))}</td></tr>`;
 }).join('') + '</tbody>';
+// le settimane passate dietro un pulsante; un link a una seduta passata le mostra
+const cal = $('#t-cal'), nPast = weeks.filter(w => addDays(w.start, 6) < TODAY).length, btn = $('#cal-past');
+const setPast = on => { cal.classList.toggle('show-past', on); btn.textContent = `${on ? 'Nascondi' : 'Mostra'} le settimane passate (${nPast})`; };
+btn.hidden = !nPast; btn.onclick = () => setPast(!cal.classList.contains('show-past'));
+setPast(!!document.getElementById(location.hash.slice(1) || '-')?.closest('tr.past'));
 document.getElementById(location.hash.slice(1) || '-')?.scrollIntoView({ block: 'center' });
 })();
 </script>

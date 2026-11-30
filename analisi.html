@@ -50,12 +50,23 @@
 .gb .bad li::marker { color: var(--critical); } .gb .good li::marker { color: var(--good); }
 .block-t { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--grid); color: var(--text-1); max-width: 85ch; }
 .prio { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
-.prio b { display: block; font-size: 16px; }
-.prio span { color: var(--text-2); }
+.prio details.more > summary { color: var(--text-1); font-size: 16px; font-weight: 700; }
+.prio p { margin: 4px 0 0; color: var(--text-2); }
+.verdict details.more > summary { color: var(--text-1); font-size: 17px; font-weight: 700; }
+.blocks details { margin-top: 4px; }
 .watch td:first-child { font-weight: 600; }
 .method { color: var(--muted); font-size: 13px; max-width: 90ch; }
 .method p { margin: 6px 0 0; }
 @media (max-width: 600px) { .headline { font-size: 31px; } .race .count b { font-size: 46px; } }
+/* telefono: "da tenere d'occhio" in righe impilate, niente tabella da scorrere */
+@media (max-width: 700px) {
+  .watch thead { display: none; }
+  .watch tbody { display: block; }
+  .watch tr { display: grid; gap: 2px; padding: 9px 0; border-bottom: 1px solid var(--grid); }
+  .watch td { padding: 0; border: 0; white-space: normal; }
+  .watch td:nth-child(2)::before { content: "Oggi: "; color: var(--muted); }
+  .watch td:nth-child(3)::before { content: "Obiettivo: "; color: var(--muted); }
+}
 </style>
 </head>
 <body>
@@ -67,6 +78,12 @@
   </header>
   <div class="an" id="an">
     <section class="card"><p class="headline" id="headline"></p><div class="verdict" id="verdict" style="margin-top:18px"></div></section>
+
+    <section><h2>Cosa fare adesso</h2><p class="sec-sub">In ordine di importanza. Tocca una voce per il perché.</p>
+      <div class="bento">
+        <div class="card s7"><ol class="prio" id="prio"></ol></div>
+        <div class="card s5"><h3>Da tenere d’occhio</h3><p class="sub">Dove sei oggi e dove devi arrivare</p><div class="table-wrap"><table class="watch" id="t-watch"></table></div></div>
+      </div></section>
 
     <section><h2>Le gare</h2><p class="sec-sub">Il VDOT traduce ogni tempo in un livello di forma confrontabile tra distanze diverse, ma solo se la gara è a tutta (FC media almeno il 98% della soglia in mezza, il 92% in maratona): se è controllata, vale come minimo. Prima di ogni gara: i km corsi nei 7 giorni precedenti.</p>
       <div class="races" id="races"></div></section>
@@ -88,12 +105,6 @@
 
     <section><h2>Il commento, blocco per blocco</h2><div class="blocks" id="blocks"></div></section>
 
-    <section><h2>Cosa fare adesso</h2><p class="sec-sub">In ordine di importanza.</p>
-      <div class="bento">
-        <div class="card s7"><ol class="prio" id="prio"></ol></div>
-        <div class="card s5"><h3>Da tenere d’occhio</h3><p class="sub">Dove sei oggi e dove devi arrivare</p><div class="table-wrap"><table class="watch" id="t-watch"></table></div></div>
-      </div></section>
-
     <section class="method card"><h3 style="color:var(--text-1)">Come sono calcolati i numeri</h3>
       <p>I blocchi vanno dal giorno dopo una gara al giorno della gara successiva. Le zone sono quelle attuali per tutti i blocchi. La FC a passo fisso usa solo giri stabili e passo corretto per la pendenza, e i blocchi più lunghi di 20 settimane sono divisi in due per non mescolare inverno ed estate. Il VO2max è la stima di Garmin. La deriva cardiaca confronta la prima e la seconda metà dei lunghi a passo costante. Il metodo viene rifatto dopo ogni gara.</p></section>
   </div>
@@ -113,7 +124,7 @@ const C = A.coach || {}, pace = s => s ? clock(s) : '–', mY = iso => new Date(
 const span = (f, t) => `${mY(f)} – ${mY(t)}`;
 $('#sub').textContent = `${span(A.blocks[0].from, A.blocks.at(-1).to)} · ${A.races.length} gare · aggiornata il ${fmtDay(C.updated || A.generated.slice(0, 10))}`;
 $('#headline').textContent = C.headline || '';
-$('#verdict').innerHTML = (C.verdict || []).map(v => `<article><h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></article>`).join('');
+$('#verdict').innerHTML = (C.verdict || []).map(v => `<article><details class="more"><summary>${esc(v.title)}</summary><p>${esc(v.text)}</p></details></article>`).join('');
 
 // gare come pettorali; lo sforzo dice se il VDOT è la forma (a tutta) o solo un minimo (controllata)
 const EFFORT = { max: 'a tutta', controlled: 'controllata', invalid: 'non indicativa' };
@@ -188,9 +199,9 @@ $('#blocks').innerHTML = B.map(b => { const c = (C.blocks || {})[b.id] || {}; re
   <div class="block-h"><span class="id">${b.id}</span><h3>${esc(c.title || '')}</h3><span class="when">${fmtDay(b.from)} – ${fmtDay(b.to)} · ${b.race ? esc(b.race.name) : 'in corso'}</span></div>
   <div class="mini"><div><b>${nf(b.volume.km_week)}</b>km a settimana</div><div><b>${nf(b.volume.runs_week, 1)}</b>uscite a settimana</div><div><b>${b.volume.long_runs}</b>lunghi ≥ 18 km</div>
     <div><b>${b.zones.below + b.zones.z1 + b.zones.z2}%</b>in Z1–Z2</div><div><b>${b.vo2max.end ? nf(b.vo2max.end, 1) : '–'}</b>VO2max a fine blocco</div></div>
-  <div class="gb"><div><h4>Ha funzionato</h4><ul class="good">${(c.good || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Non ha funzionato</h4><ul class="bad">${(c.bad || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
-  ${c.text ? `<p class="block-t">${esc(c.text)}</p>` : ''}</article>`; }).join('');
-$('#prio').innerHTML = (C.priorities || []).map(p => `<li><b>${esc(p.title)}</b><span>${esc(p.text)}</span></li>`).join('');
+  ${c.text ? `<p class="block-t" style="margin-top:0;padding-top:0;border:0">${esc(c.text)}</p>` : ''}
+  <details class="more"><summary>Cosa ha funzionato e cosa no</summary><div class="gb"><div><h4>Ha funzionato</h4><ul class="good">${(c.good || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Non ha funzionato</h4><ul class="bad">${(c.bad || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div></details></article>`; }).join('');
+$('#prio').innerHTML = (C.priorities || []).map(p => `<li><details class="more"><summary>${esc(p.title)}</summary><p>${esc(p.text)}</p></details></li>`).join('');
 $('#t-watch').innerHTML = `<thead><tr><th>Cosa</th><th>Oggi</th><th>Obiettivo</th></tr></thead><tbody>${(C.watch || []).map(w => `<tr><td>${esc(w.metric)}</td><td>${esc(w.now)}</td><td style="white-space:normal">${esc(w.target)}</td></tr>`).join('')}</tbody>`;
 drawCharts(document.body);
 })();

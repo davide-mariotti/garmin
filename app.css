@@ -164,6 +164,16 @@ dialog.modal { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 
 .stat b { display: block; font-size: 25px; white-space: nowrap; margin-bottom: 4px; }
 .stat span { font: 450 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 
+/* testo lungo chiuso di default: si apre toccando il titolo (freccia in CSS) */
+details.more > summary { cursor: pointer; list-style: none; width: fit-content; color: var(--accent); font-size: 13px; font-weight: 600; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); transition: transform .15s; }
+details.more[open] > summary::after { transform: translateY(0) rotate(-135deg); }
+details.more > :not(summary) { margin-top: 6px; }
+/* pulsanti piccoli per mostrare parti nascoste */
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.toggles .btn { padding: 6px 12px; font-size: 13px; }
+
 /* ---- responsive ---- */
 @media (max-width: 1200px) {
   .s3 { grid-column: span 6; } .s4, .s5 { grid-column: span 6; } .s7, .s8 { grid-column: 1 / -1; }

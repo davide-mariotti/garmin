@@ -66,7 +66,17 @@
 .own { color: var(--muted); font-size: 12px; font-style: italic; }
 .fzl { display: block; margin-top: 6px; padding: 4px 9px; border-radius: 8px; border: 1px dashed var(--axis); font-size: 12px; color: var(--text-2); text-decoration: none; }
 .fzl:hover { color: var(--text-1); border-color: var(--text-2); }
+.wk:not(.show-past) tr.past, .wk:not(.show-later) tr.later { display: none; }
+.race details p { margin: 6px 0 0; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
+/* telefono e tablet: prima "come stai oggi", le gare scorrono di lato, il grafico del volume va in fondo */
+@media (max-width: 900px) {
+  .today { order: -1; }
+  .vol { order: 1; }
+  #races { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+  #races::-webkit-scrollbar { display: none; }
+  #races > .race { flex: 0 0 86%; scroll-snap-align: start; }
+}
 .prof { display: flex; align-items: flex-end; gap: 2px; height: 96px; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .prof div { border-radius: 3px 3px 0 0; min-width: 2px; }
 .steps { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; }
@@ -130,7 +140,17 @@
 
   <div class="bento">
     <div class="s12 bento" id="races" style="gap:16px"></div>
-    <div class="card s12 dream" id="dream" hidden></div>
+    <div class="card s4 today" id="today"></div>
+    <div class="card s8 vol"><h3>Volume settimanale</h3><p class="sub">Km pianificati per tipo di seduta e km effettivamente corsi</p><div class="chart" id="c-vol"></div></div>
+
+    <div class="card weeks s12">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px">
+        <div><h3>Settimana per settimana</h3><p class="sub">Tocca una seduta per il dettaglio · km e minuti sono stime dai tuoi ritmi</p></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="table-wrap"><table class="wk" id="t-weeks"></table></div>
+      <div class="toggles" id="wk-toggles"></div>
+    </div>
 
     <div class="card s8">
       <h3>I tuoi ritmi</h3><p class="sub" id="zones-sub"></p>
@@ -151,25 +171,16 @@
       </form>
     </div>
 
-    <div class="card s8"><h3>Volume settimanale</h3><p class="sub">Km pianificati per tipo di seduta e km effettivamente corsi</p><div class="chart" id="c-vol"></div></div>
-    <div class="card s4 today" id="today"></div>
-
-    <div class="card weeks s12">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px">
-        <div><h3>Settimana per settimana</h3><p class="sub">Clicca una seduta per il dettaglio · km e minuti sono stime dai tuoi ritmi</p></div>
-        <div class="legend" id="legend"></div>
-      </div>
-      <div class="table-wrap"><table class="wk" id="t-weeks"></table></div>
-    </div>
+    <div class="card s12 dream" id="dream" hidden></div>
 
     <div class="card s6">
       <h3>Regole d'oro</h3>
       <ol class="rules">
-        <li><b>Le facili sono davvero facili</b>: FC sotto 150 anche se il passo ti sembra lento. Sono l'80% del volume.</li>
-        <li><b>Nelle qualità rispetta il passo</b>, non andare più forte: l'ultima ripetuta deve venire come la prima.</li>
+        <li><b>Le facili sono davvero facili</b>: FC sotto 150 anche se il passo ti sembra lento.</li>
+        <li><b>Nelle qualità rispetta il passo e la FC</b>: l'ultima ripetuta deve venire come la prima. Il sotto soglia mai sopra 162.</li>
         <li><b>Ascolta i dati del mattino</b>: con HRV bassa o sonno scarso sposta la qualità di un giorno (vedi "Come stai oggi").</li>
         <li><b>Ricalibra dopo i test</b> di gennaio (5 km) e marzo (10 km): i ritmi successivi si aggiornano da soli.</li>
-        <li><b>Forza</b>: martedì e venerdì subito dopo la facile, 30–40 minuti con tappetino e manubri (vedi la pagina Forza).</li>
+        <li><b>Forza</b>: martedì e venerdì subito dopo la corsa, 30–40 minuti con tappetino e manubri (vedi la pagina Forza).</li>
         <li><b>Settimana gara</b>: niente di nuovo. Scarpe, gel e colazione già provati nei lunghi.</li>
       </ol>
     </div>
@@ -178,9 +189,8 @@
       <p style="color:var(--text-2);margin:8px 0 0">La Personal API di Garmin è <b>in sola lettura</b>: questa pagina non può scrivere sul tuo account.
       Gli allenamenti però si possono caricare su Garmin Connect con passo e FC come target, tramite il connettore Garmin dell'assistente AI:
       compaiono nel calendario e sul Forerunner 255S, e l'orologio ti guida passo per passo.</p>
-      <p style="color:var(--text-2)"><b>Caricate:</b> la corsa fino alla maratona (W31–W35) e la forza del martedì e del venerdì fino al 24/11.
-      In calendario ci sono solo le sedute di questo piano.
-      Le settimane dopo la maratona si caricano più avanti, dopo aver ricalibrato i ritmi.</p>
+      <p style="color:var(--text-2)">Corsa e forza si caricano a blocchi di due o tre settimane, dopo aver controllato i ritmi.
+      In calendario ci sono solo le sedute di questo piano.</p>
     </div>
   </div>
 </main>
@@ -204,15 +214,16 @@ const typeColor = t => `var(${P.TYPES[t][1]})`;
 let Z, SESS, STR;
 
 // ---------- gare ----------
+// solo le gare in arrivo (quelle fatte sono nella pagina Analisi); la spiegazione si apre a richiesta
 function races() {
-  $('#races').innerHTML = P.races.map(r => {
+  $('#races').innerHTML = P.races.filter(r => r.date >= TODAY).map(r => {
     const d = daysBetween(TODAY, r.date), [st, lbl] = r.verdict;
-    return `<div class="card bib race s4${d < 0 ? ' past' : ''}">
+    return `<div class="card bib race s4">
       <h2>${esc(r.name)}</h2><span class="sub" style="margin:0">${fmtDay(r.date)} · ${nf(r.km, r.km % 1 ? 1 : 0)} km</span>
-      <div class="count">${d > 0 ? `<b>${d}</b><span>giorni</span>` : `<b>${d === 0 ? 'Oggi' : 'Fatta'}</b>`}</div>
+      <div class="count">${d > 0 ? `<b>${d}</b><span>giorni</span>` : '<b>Oggi</b>'}</div>
       <div class="goal"><span>Obiettivo <b>${esc(r.goal)}</b></span><span>Passo <b>${esc(r.pace)}</b></span></div>
       <span class="status" style="--c:var(--${st})">${lbl}</span>
-      <p>${esc(r.note)}</p></div>`;
+      <details class="more"><summary>Perché</summary><p>${esc(r.note)}</p></details></div>`;
   }).join('');
 }
 
@@ -230,7 +241,7 @@ function dream() {
 }
 
 // ---------- ritmi e calibrazione ----------
-const ZONE_ROWS = ['E', 'L', 'G32', 'MP', 'HMP', 'T', 'N', 'I', 'R', 'S'];
+const ZONE_ROWS = ['E', 'L', 'ST', 'G32', 'MP', 'HMP', 'T', 'N', 'I', 'R', 'S'];
 function zonesTable() {
   const c = P.calib();
   $('#zones-sub').textContent = `Calcolati da VDOT ${nf(c.vdot, 1)} e soglia ${c.lthr} bpm · i passi sono il riferimento, la FC il limite`;
@@ -301,24 +312,39 @@ chart('c-vol', () => {
 
 // ---------- tabella settimane ----------
 const DAY_LBL = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+// si vedono le settimane da questa alla prossima gara; passate e successive dietro due pulsanti
+const shown = { past: false, later: false };
 function weeksTable() {
   $('#legend').innerHTML = Object.values(P.TYPES).map(([l, c]) => `<span><span class="dot" style="background:var(${c})"></span>${l}</span>`).join('');
-  let phase = null, html = `<thead><tr><th>Settimana</th>${DAY_LBL.map(d => `<th>${d}</th>`).join('')}<th class="num">km</th></tr></thead><tbody>`;
-  for (const w of P.weeks) {
-    if (w.phase !== phase) { phase = w.phase; html += `<tr class="phase"><td colspan="9">${esc(phase)}<span>${esc(PHASES[phase] || '')}</span></td></tr>`; }
+  const next = P.races.find(r => r.date >= TODAY), cls = w => addDays(w.start, 6) < TODAY ? 'past' : next && w.start > next.date ? 'later' : '';
+  const n = { past: 0, later: 0 };
+  let html = `<thead><tr><th>Settimana</th>${DAY_LBL.map(d => `<th>${d}</th>`).join('')}<th class="num">km</th></tr></thead><tbody>`;
+  P.weeks.forEach((w, i) => {
+    const c = cls(w); if (c) n[c]++;
+    if (!i || w.phase !== P.weeks[i - 1].phase) {  // fascia della fase: nascosta se tutte le sue settimane lo sono
+      const grp = []; for (let j = i; j < P.weeks.length && P.weeks[j].phase === w.phase; j++) grp.push(cls(P.weeks[j]));
+      html += `<tr class="phase ${grp.every(x => x === grp[0]) ? grp[0] : ''}"><td colspan="9">${esc(w.phase)}<span>${esc(PHASES[w.phase] || '')}</span></td></tr>`;
+    }
     const end = addDays(w.start, 6), now = TODAY >= w.start && TODAY <= end;
     const ss = SESS.filter(s => s.week === w);
-    html += `<tr class="${now ? 'now' : ''}" id="w-${w.start}"><td><div class="dates">${P.weekLabel(w.start)} · ${dayMonth(w.start)} – ${dayMonth(end)}</div>
+    html += `<tr class="${now ? 'now' : ''} ${c}" id="w-${w.start}"><td><div class="dates">${P.weekLabel(w.start)} · ${dayMonth(w.start)} – ${dayMonth(end)}</div>
       <div class="focus">${esc(w.focus || w.note || '')}</div>${now ? '<span class="pill">Questa settimana</span>' : ''}</td>`;
     P.DAYS.forEach((d, i) => {
       const date = addDays(w.start, i), s = ss.find(x => x.date === date), f = STR.find(x => x.date === date && !x.skip);
       html += `<td data-day="${DAY_LBL[i]}">${s ? sesChip(s) : ''}${f ? `<a class="fzl" href="forza.html${location.search}#f-${date}" title="${f.sets} serie · ~${Math.round(f.sec / 60)}'">+ Forza ${f.kind}</a>` : ''}</td>`;
     });
     html += `<td class="num" data-day="km della settimana">${ss.length ? nf(sum(ss.map(s => s.km))) : w.own ? '<span class="own">tuo piano</span>' : ''}</td></tr>`;
-  }
-  $('#t-weeks').innerHTML = html + '</tbody>';
+  });
+  const t = $('#t-weeks');
+  t.innerHTML = html + '</tbody>';
+  t.classList.toggle('show-past', shown.past); t.classList.toggle('show-later', shown.later);
+  $('#wk-toggles').innerHTML = [
+    n.past && `<button class="btn" type="button" data-show="past">${shown.past ? 'Nascondi' : 'Mostra'} le settimane passate (${n.past})</button>`,
+    n.later && `<button class="btn" type="button" data-show="later">${shown.later ? 'Nascondi' : 'Mostra'} il piano dopo ${esc(next.name)} (${n.later} settimane)</button>`,
+  ].filter(Boolean).join('');
 }
-const PHASES = { 'Maratona': 'picco, scarico e maratona sotto le 4 ore', 'Recupero': 'solo corsa facile', 'Base': '4×4 norvegese, medio in Z3 e lunghi con blocchi a passo Massa', 'Specifico Massa': '4×4, medio e lunghi con blocchi a 5:00', 'Specifico mezza': 'velocità, soglia e passo mezza',
+$('#wk-toggles').addEventListener('click', e => { const b = e.target.closest('[data-show]'); if (b) { shown[b.dataset.show] ^= true; weeksTable(); } });
+const PHASES = { 'Maratona': 'picco, scarico e maratona sotto le 4 ore', 'Recupero': 'solo corsa facile', 'Base': '4×4 norvegese, sotto soglia e lunghi con blocchi a passo Massa', 'Specifico Massa': '4×4, sotto soglia e lunghi con blocchi a 5:00', 'Specifico mezza': 'velocità, soglia e passo mezza',
   'Blocco 5 km': 'ripetute brevi e intervalli a passo 5 km', 'Blocco 10 km': 'soglia, intervalli lunghi e passo 10 km', 'Specifico Pisa': 'soglia, passo mezza e lunghi con blocchi a ritmo gara' };
 function actual(s) {
   const runs = RUNS[s.date];
