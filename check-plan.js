@@ -6,7 +6,7 @@ global.window = global; global.addEventListener = () => {};
 for (const f of ['common.js', 'piano.js', 'data/davide-mariotti/garmin.js'])
   if (fs.existsSync(`${__dirname}/${f}`)) vm.runInThisContext(fs.readFileSync(`${__dirname}/${f}`, 'utf8'));
 const P = window.PLAN, Z = P.zones(), S = P.sessions(Z), START = P.weeks[0].start;
-const EASY = ['E', 'L', 'MZ', 'J', 'A'], HARD = ['Q', 'M', 'T', 'G'], QUALITY = ['Q', 'M'];
+const EASY = ['E', 'L', 'MZ', 'J', 'A'], HARD = ['Q', 'T', 'G'], MID = ['M'], QUALITY = ['Q', 'M'];  // MID = medio in Z3 (dal 30/11/2026 non conta come duro)
 const SPECIFIC = ['Base', 'Specifico Massa', 'Specifico mezza', 'Specifico Pisa'], spec = {};  // fasi verso mezza, 32 km e maratona (regola 11)
 
 // corsa più lunga per giorno e km per settimana
@@ -35,17 +35,18 @@ for (const w of P.weeks) {
   build = down ? 0 : build + 1;
   if (build > 3) errors.push(`${w.start} ${build}ª settimana di carico di fila: serve uno scarico ≤ ${nf(ref3 * 0.8)} km`);
   if (down && ss.filter(s => QUALITY.includes(s.type)).length > 1 && !ss.some(s => s.type === 'G')) warnings.push(`${w.start} settimana di scarico con più di una qualità`);
-  // 4. sedute dure: al massimo 2 a settimana (qualità, tempo, test, gara) e mai due giorni di fila (contando anche il lungo)
+  // 4. sedute dure: al massimo 2 a settimana (qualità, test, gara) più un medio in Z3, mai due giorni di fila (contando lungo e medio)
   if (ss.filter(s => HARD.includes(s.type)).length > 2) errors.push(`${w.start} più di 2 sedute dure`);
+  if (ss.filter(s => MID.includes(s.type)).length > 1) errors.push(`${w.start} più di un medio in Z3`);
   // 6. al massimo 4 sedute a settimana (Davide non riesce a farne 5)
   if (ss.length > 4) errors.push(`${w.start} ${ss.length} sedute: al massimo 4 a settimana`);
-  // 7. bilanciamento: se il lungo ha tratti sopra la Z2, in settimana al massimo un'altra seduta dura
+  // 7. bilanciamento: se il lungo ha tratti sopra la Z2, in settimana al massimo un'altra seduta dura (il medio in Z3 non conta)
   const varied = ss.some(s => s.type === 'L' && Object.keys(zoneKm(s.steps)).some(z => ![...EASY, 'S'].includes(z)));
   if (varied && ss.filter(s => HARD.includes(s.type)).length > 1) errors.push(`${w.start} lungo variato e ${ss.filter(s => HARD.includes(s.type)).length} sedute dure: con un lungo veloce, una sola qualità in settimana`);
-  // 8–9. linee guida: ~80% del volume facile; soglia ≤ 10%, intervalli ≤ 8%, ripetute ≤ 5% del volume settimanale (Daniels)
+  // 8–9. linee guida: almeno il 60% del volume facile (piramidale, dal 30/11/2026); soglia ≤ 10%, intervalli ≤ 8%, ripetute ≤ 5% del volume settimanale (Daniels)
   const zk = {}; ss.forEach(s => { const o = zoneKm(s.steps); for (const k in o) zk[k] = (zk[k] || 0) + o[k]; });
   const easy = EASY.reduce((a, k) => a + (zk[k] || 0), 0) / km;
-  if (km && easy < 0.8 && !ss.some(s => ['G', 'T'].includes(s.type))) warnings.push(`${w.start} facile ${Math.round(easy * 100)}% del volume (riferimento 80%)`);
+  if (km && easy < 0.6 && !ss.some(s => ['G', 'T'].includes(s.type))) warnings.push(`${w.start} facile ${Math.round(easy * 100)}% del volume (riferimento almeno 60%)`);
   for (const s of ss) {
     const o = zoneKm(s.steps);
     [['T', .10, 'soglia'], ['I', .08, 'intervalli'], ['R', .05, 'ripetute']].forEach(([k, cap, name]) => {
@@ -65,7 +66,7 @@ for (const s of S) {
   if (max30 && s.km > max30 * 1.1 + 0.05) (s.type === 'G' ? warnings : errors).push(`${s.date} ${s.title}: ${nf(s.km, 1)} km, ${pct(s.km / max30 - 1)} sulla corsa più lunga dei 30 giorni prima (${nf(max30, 1)} km), limite +10%`);
 }
 for (const [ph, [yes, no]] of Object.entries(spec)) if (yes < Math.round((yes + no) * 2 / 3)) warnings.push(`${ph}: lungo specifico in ${yes} settimane di carico su ${yes + no} (riferimento 2 su 3)`);
-S.forEach((s, i) => { const n = S[i + 1]; if (n && daysBetween(s.date, n.date) === 1 && [...HARD, 'L'].includes(s.type) && [...HARD, 'L'].includes(n.type)) errors.push(`${s.date} e ${n.date}: due sedute dure di fila (${s.title}, ${n.title})`); });
+S.forEach((s, i) => { const n = S[i + 1]; if (n && daysBetween(s.date, n.date) === 1 && [...HARD, ...MID, 'L'].includes(s.type) && [...HARD, ...MID, 'L'].includes(n.type)) errors.push(`${s.date} e ${n.date}: due sedute dure di fila (${s.title}, ${n.title})`); });
 // 5. avvicinamento alle gare: settimana prima ≤ 80% e settimana gara (senza la gara) ≤ 60% del picco delle 4 settimane precedenti, qualità mantenuta
 for (const g of S.filter(s => s.type === 'G')) {
   const raceWeek = g.week.start, before = addDays(raceWeek, -7), peak = prevMax(before, 4);
