@@ -354,7 +354,7 @@ function actual(s) {
 }
 function sesChip(s) {
   const a = actual(s), past = s.date < TODAY;
-  return `<button class="ses" style="--c:${typeColor(s.type)}" data-sid="${s.id}"><b>${esc(s.title)}</b><span>~${nf(s.km, 1)} km · ${Math.round(s.sec / 60)}'</span>
+  return `<button class="ses" style="--c:${typeColor(s.type)}" data-sid="${s.id}"><b>${esc(s.title)}</b><span>~${nf(s.km, s.km % 1 ? 1 : 0)} km · ${Math.round(s.sec / 60)}'</span>
     ${a ? `<span class="done">✓ ${nf(a.km, 1)} km · ${clock(a.pace)}/km</span>` : past ? '<span class="miss">non registrata</span>' : ''}</button>`;
 }
 
@@ -383,7 +383,7 @@ function openSession(id) {
       <button class="icon-btn" id="ses-close" aria-label="Chiudi">${icon('close')}</button></div>
     <div class="panel-b">
       <div class="stats">
-        <div class="stat"><b>~${nf(s.km, 1)} km</b><span>Distanza stimata</span></div>
+        <div class="stat"><b>~${nf(s.km, s.km % 1 ? 1 : 0)} km</b><span>Distanza stimata</span></div>
         <div class="stat"><b>${hm(s.sec)}</b><span>Durata stimata</span></div>
         ${a ? `<div class="stat"><b>✓ ${nf(a.km, 1)} km</b><span>Corsi a ${clock(a.pace)}/km · FC ${nf(a.hr)}</span></div>` : ''}
       </div>

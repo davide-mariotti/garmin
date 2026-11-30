@@ -242,7 +242,7 @@ function hero() {
   el.innerHTML = `<span class="label">Prossima gara</span><h2>${esc(race.name)}</h2>
     <span class="sub" style="margin:0">${fmtDay(race.date)} · obiettivo ${esc(race.goal)}</span>
     <div class="count"><b>${daysBetween(TODAY_REAL, race.date)}</b><span>giorni</span></div>
-    ${next ? `<a class="next" href="piano.html${location.search}#s-${next.id}"><span class="label">${daysBetween(TODAY_REAL, next.date) > 7 ? 'Prima seduta del nuovo piano' : 'Prossimo allenamento del piano'}</span><b>${esc(next.title)}</b><span>${fmtDay(next.date)} · ~${nf(next.km, 1)} km</span></a>` : ''}
+    ${next ? `<a class="next" href="piano.html${location.search}#s-${next.id}"><span class="label">${daysBetween(TODAY_REAL, next.date) > 7 ? 'Prima seduta del nuovo piano' : 'Prossimo allenamento del piano'}</span><b>${esc(next.title)}</b><span>${fmtDay(next.date)} · ~${nf(next.km, next.km % 1 ? 1 : 0)} km</span></a>` : ''}
     <a href="piano.html${location.search}" style="font-size:13px">Apri il piano gare</a>`;
 }
 function recent() {
