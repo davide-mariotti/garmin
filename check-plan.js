@@ -6,7 +6,7 @@ global.window = global; global.addEventListener = () => {};
 for (const f of ['common.js', 'piano.js', 'data/davide-mariotti/garmin.js'])
   if (fs.existsSync(`${__dirname}/${f}`)) vm.runInThisContext(fs.readFileSync(`${__dirname}/${f}`, 'utf8'));
 const P = window.PLAN, Z = P.zones(), S = P.sessions(Z), START = P.weeks[0].start;
-const EASY = ['E', 'L', 'MZ', 'J', 'A'], HARD = ['Q', 'T', 'G'], MID = ['M'], QUALITY = ['Q', 'M'];  // MID = medio in Z3 (dal 30/11/2026 non conta come duro)
+const EASY = ['E', 'L', 'EZ', 'MZ', 'J', 'A'], HARD = ['Q', 'T', 'G'], MID = ['M'], QUALITY = ['Q', 'M'];  // MID = medio in Z3 (dal 30/11/2026 non conta come duro)
 const SPECIFIC = ['Base', 'Specifico Massa', 'Specifico mezza', 'Specifico Pisa'], spec = {};  // fasi verso mezza, 32 km e maratona (regola 11)
 
 // corsa più lunga per giorno e km per settimana

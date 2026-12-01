@@ -241,7 +241,7 @@ function dream() {
 }
 
 // ---------- ritmi e calibrazione ----------
-const ZONE_ROWS = ['E', 'L', 'ST', 'G32', 'MP', 'HMP', 'T', 'N', 'I', 'R', 'S'];
+const ZONE_ROWS = ['E', 'L', 'EZ', 'ST', 'G32', 'MP', 'HMP', 'T', 'N', 'I', 'R', 'S'];
 function zonesTable() {
   const c = P.calib();
   $('#zones-sub').textContent = `Calcolati da VDOT ${nf(c.vdot, 1)} e soglia ${c.lthr} bpm · i passi sono il riferimento, la FC il limite`;
