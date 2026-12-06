@@ -211,7 +211,7 @@ const pace = s => s == null ? '' : clock(s);
 const paceRange = p => p ? `${pace(p[0])}–${pace(p[1])} /km` : '';
 const hrRange = h => h ? `${h[0]}–${h[1]} bpm` : '';
 const typeColor = t => `var(${P.TYPES[t][1]})`;
-let Z, SESS, STR;
+let Z, SESS, STR, BIKES;
 
 // ---------- gare ----------
 // solo le gare in arrivo (quelle fatte sono nella pagina Analisi); la spiegazione si apre a richiesta
@@ -330,8 +330,8 @@ function weeksTable() {
     html += `<tr class="${now ? 'now' : ''} ${c}" id="w-${w.start}"><td><div class="dates">${P.weekLabel(w.start)} · ${dayMonth(w.start)} – ${dayMonth(end)}</div>
       <div class="focus">${esc(w.focus || w.note || '')}</div>${now ? '<span class="pill">Questa settimana</span>' : ''}</td>`;
     P.DAYS.forEach((d, i) => {
-      const date = addDays(w.start, i), s = ss.find(x => x.date === date), f = STR.find(x => x.date === date && !x.skip);
-      html += `<td data-day="${DAY_LBL[i]}">${s ? sesChip(s) : ''}${f ? `<a class="fzl" href="forza.html${location.search}#f-${date}" title="${f.sets} serie · ~${Math.round(f.sec / 60)}'">+ Forza ${f.kind}</a>` : ''}</td>`;
+      const date = addDays(w.start, i), s = ss.find(x => x.date === date), f = STR.find(x => x.date === date && !x.skip), b = BIKES.find(x => x.date === date);
+      html += `<td data-day="${DAY_LBL[i]}">${s ? sesChip(s) : ''}${f ? `<a class="fzl" href="forza.html${location.search}#f-${date}" title="${f.sets} serie · ~${Math.round(f.sec / 60)}'">+ Forza ${f.kind}</a>` : ''}${b ? `<span class="fzl" title="${esc(b.why)}">${RIDES[date] && date <= TODAY ? '✓ ' : '+ '}${esc(b.title)}${RIDES[date] && date <= TODAY ? ` · ${Math.round(sum(RIDES[date].map(a => a.duration)) / 60)}'` : ''}</span>` : ''}</td>`;
     });
     html += `<td class="num" data-day="km della settimana">${ss.length ? nf(sum(ss.map(s => s.km))) : w.own ? '<span class="own">tuo piano</span>' : ''}</td></tr>`;
   });
@@ -357,7 +357,8 @@ function matchDone() {
     const ss = SESS.filter(s => s.week === w), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(w.start, i)).filter(d => d <= TODAY);
     ss.filter(s => s.date <= TODAY && RUNS[s.date]).forEach(s => DONE[s.id] = { acts: RUNS[s.date] });
     for (const d of days.filter(d => RUNS[d] && !ss.some(s => s.date === d))) { const s = near(ss, d, 2); if (s) DONE[s.id] = { acts: RUNS[d], moved: d }; }
-    for (const d of days.filter(d => RIDES[d])) { const s = near(ss.filter(s => s.date <= TODAY || d < s.date), d, 1); if (s) DONE[s.id] = { acts: RIDES[d], bike: true, moved: d !== s.date && d }; }
+    // la bici del sabato non sostituisce corse
+    for (const d of days.filter(d => RIDES[d] && !BIKES.some(b => b.date === d))) { const s = near(ss.filter(s => s.date <= TODAY || d < s.date), d, 1); if (s) DONE[s.id] = { acts: RIDES[d], bike: true, moved: d !== s.date && d }; }
   }
 }
 function actual(s) {
@@ -420,7 +421,7 @@ addEventListener('hashchange', () => { const m = location.hash.match(/^#s-(.+)$/
 
 // ---------- avvio ----------
 function render() {
-  Z = P.zones(); SESS = P.sessions(Z); STR = P.strength?.(Z) || []; matchDone();
+  Z = P.zones(); SESS = P.sessions(Z); STR = P.strength?.(Z) || []; BIKES = P.bikes?.(Z) || []; matchDone();
   races(); dream(); zonesTable(); calibration(); today(); weeksTable();
   drawCharts(document.body);
 }
