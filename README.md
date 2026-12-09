@@ -20,7 +20,7 @@
 ### What it does
 
 - Every morning a GitHub Action downloads each athlete's Garmin data and publishes it on Firestore, full history included.
-- The pages (dashboard, plan, strength, analysis, wiki) read that data after a Google sign-in.
+- The pages (today, plan, data, analysis, wiki) read that data after a Google sign-in.
 - The training plan is checked against its own rules by `check-plan.js` before it changes.
 
 ### What it doesn't do
@@ -50,7 +50,7 @@ The code is [MIT](LICENSE). The data is not in here, and it stays that way.
 ### Cosa fa
 
 - Ogni mattina una GitHub Action scarica i dati Garmin di ogni atleta e li pubblica su Firestore, con tutta la storia.
-- Le pagine (dashboard, piano, forza, analisi, wiki) leggono quei dati dopo l'accesso con Google.
+- Le pagine (oggi, piano, dati, analisi, wiki) leggono quei dati dopo l'accesso con Google.
 - Il piano di allenamento viene controllato con le sue regole da `check-plan.js` prima di cambiarlo.
 
 ### Cosa non fa

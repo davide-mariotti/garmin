@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Garmin Dashboard</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -17,19 +17,28 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="common.js"></script>
 <script src="auth.js"></script>
+<script src="plan-ui.js"></script>
 <style>
-#kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; }  /* le due righe riempiono l'altezza del pettorale accanto */
-@media (max-width: 700px) { #kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* prossima gara: pettorale con il countdown verde */
+/* Oggi: la seduta del giorno, come stai, la settimana, la prossima gara */
+.today h2 { margin: 10px 0 2px; font-size: 30px; font-weight: 600; letter-spacing: -.04em; line-height: 1.08; }
+.today .sub { margin: 0; }
+.advice { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--c) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); color: var(--text-1); }
+.advice small { display: block; margin-top: 2px; color: var(--text-2); font-size: 12.5px; }
+.today .steps { margin-top: 14px; }
+.today .its { flex-direction: row; flex-wrap: wrap; margin-top: 12px; }
+.today .its .it { width: auto; min-width: 150px; }
+.today details { margin-top: 12px; }
+.today details p { color: var(--text-2); margin: 6px 0 0; }
+.done-l { margin: 14px 0 0; font-size: 17px; font-weight: 600; }
+.vit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.vit .kpi .val { font-size: 30px; }
+.vit .kpi svg { height: 24px; }
 .hero { display: flex; flex-direction: column; gap: 4px; }
 .hero h2 { margin: 6px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
 .hero .sub { margin: 0; }
-.next { display: block; margin-top: auto; padding: 13px 15px; border-radius: 14px; background: rgba(47,227,127,.06); border: 1px solid rgba(47,227,127,.2); text-decoration: none; color: var(--text-1); transition: border-color .25s, background .25s; }
-.next:hover { border-color: rgba(47,227,127,.45); background: rgba(47,227,127,.1); text-decoration: none; }
-.next b { display: block; font-size: 16px; font-weight: 600; margin-top: 4px; }
-.next span:last-child { color: var(--muted); font-size: 13px; }
-.hero > a:last-child { margin-top: 10px; font-size: 13px; }
-.row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 22px 2px 12px; }
+.hero .goal { font-size: 13.5px; color: var(--text-2); } .hero .goal b { color: var(--text-1); }
+.hero > a:last-child { margin-top: auto; padding-top: 10px; font-size: 13px; }
+.row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }
 .row-h h3 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.035em; }
 .row-h a { font-size: 13.5px; }
 /* ultime attività: card in fila che scorrono */
@@ -44,7 +53,6 @@
 .act .big { font-size: 36px; font-weight: 600; letter-spacing: -.045em; line-height: 1; margin-top: 12px; }
 .act .big small { font: 450 12px var(--mono); letter-spacing: 0; color: var(--muted); margin-left: 4px; }
 .act .meta { color: var(--text-2); font-size: 13px; }
-.card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .card-h input { min-width: 220px; }
 .big-n { font-size: 72px; margin: 10px 0 8px; }
 .big-n small { font: 450 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -81,19 +89,20 @@ tr.rest .lapbar { box-shadow: none; }
 <aside class="side" id="side"></aside>
 <main class="main" id="app">
   <header class="top">
-    <h1><span id="title">Panoramica</span><small id="meta"></small></h1>
+    <h1><span id="title">Oggi</span><small id="meta"></small></h1>
+    <div class="seg" id="tabs" role="group" aria-label="Dati"><button data-v="allenamento">Allenamento</button><button data-v="corsa">Corsa</button><button data-v="recupero">Recupero</button><button data-v="corpo">Corpo</button></div>
     <div class="seg" id="range" role="group" aria-label="Periodo">
       <button data-d="30">30g</button><button data-d="90">90g</button><button data-d="180">6m</button><button data-d="365">1a</button><button data-d="all">Tutto</button>
     </div>
   </header>
 
-  <section class="view" data-view="panoramica">
+  <section class="view" data-view="oggi">
     <div class="bento">
-      <div class="card bib hero s4" id="hero"></div>
-      <div class="kpis s8" id="kpis"></div>
-      <div class="card s8"><h3>Frequenza cardiaca di ieri</h3><p class="sub"></p><div class="chart" id="c-hrday"></div></div>
-      <div class="card s4"><h3>HRV dell'ultima notte</h3><p class="sub"></p><div class="chart" id="c-hrvnight"></div></div>
-      <div class="s12">
+      <div class="card s8 today" id="today" hidden></div>
+      <div class="card s4" id="status"></div>
+      <div class="card s12" id="week" hidden></div>
+      <div class="card bib hero s4" id="hero" hidden></div>
+      <div class="s8" id="recent-box">
         <div class="row-h"><h3>Ultime attività</h3><a href="#allenamento">Tutte le attività</a></div>
         <div class="strip" id="recent"></div>
       </div>
@@ -126,48 +135,31 @@ tr.rest .lapbar { box-shadow: none; }
     </div>
   </section>
 
-  <section class="view" data-view="sonno" hidden>
-    <div class="bento">
-      <div class="card s8"><h3>Fasi del sonno</h3><p class="sub">Ore per notte</p><div class="chart" id="c-stages"></div></div>
-      <div class="card s4"><h3>Punteggio sonno</h3><p class="sub"></p><div class="chart" id="c-sscore"></div></div>
-      <div class="card s6"><h3>Orari di sonno</h3><p class="sub">Da quando ti addormenti a quando ti svegli</p><div class="chart" id="c-stimes"></div></div>
-      <div class="card s6"><h3>Sonno dormito vs necessario</h3><p class="sub">Ore · il bisogno è stimato da Garmin</p><div class="chart" id="c-sneed"></div></div>
-      <div class="card s4"><h3>FC media nel sonno</h3><p class="sub">bpm</p><div class="chart sm" id="c-shr"></div></div>
-      <div class="card s4"><h3>Respirazione nel sonno</h3><p class="sub">respiri/min</p><div class="chart sm" id="c-sresp"></div></div>
-      <div class="card s4"><h3>Stress nel sonno</h3><p class="sub">livello medio 0–100</p><div class="chart sm" id="c-sstress"></div></div>
-    </div>
-  </section>
-
   <section class="view" data-view="recupero" hidden>
     <div class="bento">
       <div class="card s8"><h3>HRV notturna</h3><p class="sub">ms · la fascia verde è il tuo range "bilanciato"</p><div class="chart" id="c-hrv"></div></div>
-      <div class="card s4"><h3>Frequenza cardiaca a riposo</h3><p class="sub">bpm</p><div class="chart" id="c-rhr"></div></div>
-      <div class="card s8"><h3>Stress giornaliero</h3><p class="sub">Ore per livello di stress</p><div class="chart" id="c-stress"></div></div>
-      <div class="card s4"><h3>Body Battery</h3><p class="sub">Escursione giornaliera, dal minimo al massimo</p><div class="chart" id="c-bb"></div></div>
-      <div class="card s6"><h3>Stress medio</h3><p class="sub">livello 0–100</p><div class="chart sm" id="c-stresslvl"></div></div>
-      <div class="card s6"><h3>Respirazione diurna</h3><p class="sub">respiri/min medi</p><div class="chart sm" id="c-resp"></div></div>
-    </div>
-  </section>
-
-  <section class="view" data-view="movimento" hidden>
-    <div class="bento">
-      <div class="card s8"><h3>Passi</h3><p class="sub"></p><div class="chart" id="c-steps"></div></div>
-      <div class="card s4"><h3>Minuti di intensità</h3><p class="sub">Per settimana · i minuti intensi valgono doppio</p><div class="chart" id="c-intensity"></div></div>
-      <div class="card s8"><h3>Calorie</h3><p class="sub">kcal al giorno</p><div class="chart" id="c-kcal"></div></div>
-      <div class="card s4"><h3>Piani saliti</h3><p class="sub"></p><div class="chart" id="c-floors"></div></div>
+      <div class="card s4"><h3>HRV dell'ultima notte</h3><p class="sub"></p><div class="chart" id="c-hrvnight"></div></div>
+      <div class="card s8"><h3>Sonno</h3><p class="sub">Ore per notte, per fase</p><div class="chart" id="c-stages"></div></div>
+      <div class="card s4"><h3>Punteggio sonno</h3><p class="sub"></p><div class="chart" id="c-sscore"></div></div>
+      <div class="card s6"><h3>Frequenza cardiaca a riposo</h3><p class="sub">bpm</p><div class="chart" id="c-rhr"></div></div>
+      <div class="card s6"><h3>Orari di sonno</h3><p class="sub">Da quando ti addormenti a quando ti svegli</p><div class="chart" id="c-stimes"></div></div>
+      <div class="card s6"><h3>Body Battery</h3><p class="sub">Escursione giornaliera, dal minimo al massimo</p><div class="chart" id="c-bb"></div></div>
+      <div class="card s6"><h3>Stress giornaliero</h3><p class="sub">Ore per livello di stress</p><div class="chart" id="c-stress"></div></div>
     </div>
   </section>
 
   <section class="view" data-view="corpo" hidden>
     <div class="bento">
-      <div class="card s4"><h3>Età fitness</h3><p class="sub">Stima Garmin da FC a riposo, BMI e attività intensa</p><div id="fitage"></div></div>
       <div class="card s8"><h3>Peso</h3><p class="sub"></p><div class="chart" id="c-weight"></div></div>
-      <div class="card s12"><h3>Zone di frequenza cardiaca</h3><p class="sub">Configurazione attuale</p><div class="table-wrap"><table id="t-zones"></table></div></div>
+      <div class="card s4"><h3>Età fitness</h3><p class="sub">Stima Garmin da FC a riposo, BMI e attività intensa</p><div id="fitage"></div></div>
+      <div class="card s8"><h3>Passi</h3><p class="sub"></p><div class="chart" id="c-steps"></div></div>
+      <div class="card s4"><h3>Minuti di intensità</h3><p class="sub">Per settimana · i minuti intensi valgono doppio</p><div class="chart" id="c-intensity"></div></div>
+      <div class="card s12"><h3>Zone di frequenza cardiaca</h3><p class="sub">Configurazione attuale su Garmin</p><div class="table-wrap"><table id="t-zones"></table></div></div>
     </div>
   </section>
 </main>
 </div>
-<dialog class="drawer" id="drawer"></dialog>
+<dialog class="drawer" id="drawer" tabindex="-1"></dialog>
 
 <script>
 (async () => {
@@ -176,7 +168,7 @@ if (!D) {
   document.getElementById('app').innerHTML = `<div class="empty card"><h3>Nessun dato</h3><p>Esegui <code>.venv\\Scripts\\python fetch.py --athlete ${esc(ATHLETE)}</code> per scaricare i dati in <code>data/${esc(ATHLETE)}/</code>, poi ricarica questa pagina.</p></div>`;
   return;
 }
-await garminPlan();
+const P = await garminPlan(), UI = P ? planUI(P, D) : null;
 
 const byDate = (arr, key) => Object.fromEntries((arr || []).filter(x => x?.[key]).map(x => [x[key], x]));
 const SUM = byDate(D.summaries, 'calendarDate'), SLP = byDate(D.sleep, 'calendarDate'), HRV = byDate(D.hrv, 'calendarDate');
@@ -187,7 +179,7 @@ const sportColor = a => v(SPORTS.find(s => s[0] === sport(a))[1]);
 const stressLvl = s => s.stress?.avgLevel >= 0 ? s.stress.avgLevel : null;  // Garmin scrive -1 quando non ha dati sufficienti
 
 // stato del filtro: ricalcolato a ogni render
-let RANGE = store.get('range') || '90', VIEW = 'panoramica', FROM, DAYS, ACTS;
+let RANGE = store.get('range') || '90', VIEW = 'oggi', FROM, DAYS, ACTS;
 function scope() {
   const first = ALL_ACTS.length ? ALL_ACTS[ALL_ACTS.length - 1].day : D.from;
   FROM = RANGE === 'all' ? (first < D.from ? first : D.from) : addDays(TODAY, -(+RANGE - 1));
@@ -211,39 +203,80 @@ function spark(vals) {
 }
 const HRV_STATUS = { BALANCED: ['Bilanciata', '--good'], UNBALANCED: ['Sbilanciata', '--warning'], LOW: ['Bassa', '--serious'], POOR: ['Scarsa', '--critical'] };
 const per = () => RANGE === 'all' ? 'media periodo' : `media ${RANGE === '365' ? '1 anno' : RANGE === '180' ? '6 mesi' : RANGE + 'g'}`;
-function kpis() {
-  const tile = (lbl, val, unit, foot, sp = '') => `<div class="kpi"><span class="lbl">${lbl}</span><span class="val">${val}<small>${unit}</small></span><span class="foot">${foot}</span>${sp}</div>`;
-  const Y = addDays(TODAY, -1);  // la giornata di oggi è ancora parziale
-  const rhr = col(SUM, s => s.heartRate?.restingValue), [, rhrL] = last(SUM, s => s.heartRate?.restingValue);
-  const hrv = col(HRV, h => h.lastNightAvg), [, hrvL] = last(HRV, h => h.lastNightAvg), [, hrvS] = last(HRV, h => h.status);
-  const st = HRV_STATUS[hrvS] || [hrvS || '', '--muted'];
-  const ss = col(SLP, s => s.sleepScores?.overall?.value), [, ssL] = last(SLP, s => s.sleepScores?.overall?.value);
-  const sd = col(SLP, s => s.sleepTimeSeconds || null), [, sdL] = last(SLP, s => s.sleepTimeSeconds || null);
-  const bb = col(SUM, s => s.bodyBattery?.maxValue), [, bbL] = last(SUM, s => s.bodyBattery?.maxValue, Y);
-  const steps = col(SUM, s => s.movement?.steps?.value).slice(0, -1);
-  const stress = col(SUM, stressLvl), [, stL] = last(SUM, stressLvl, Y);
-  const runs = ACTS.filter(isRun), km = sum(runs.map(a => a.distance)) / 1000;
-  $('#kpis').innerHTML = [
-    tile('FC a riposo', nf(rhrL), 'bpm', `${per()} ${nf(avg(rhr))}`, spark(rhr)),
-    tile('HRV notturna', nf(hrvL), 'ms', `<span class="chip" style="--c:var(${st[1]})">${esc(st[0])}</span> · ${per()} ${nf(avg(hrv))}`, spark(hrv)),
-    tile('Punteggio sonno', nf(ssL), '/100', `${per()} ${nf(avg(ss))}`, spark(ss)),
-    tile('Durata sonno', hm(sdL), '', `${per()} ${hm(avg(sd))}`, spark(sd)),
-    tile('Body Battery max ieri', nf(bbL), '', `${per()} ${nf(avg(bb))}`, spark(bb)),
-    tile('Passi al giorno', nf(avg(steps)), '', per(), spark(steps)),
-    tile('Stress medio ieri', nf(stL), '/100', `${per()} ${nf(avg(stress))}`, spark(stress)),
-    tile('Km di corsa', nf(km), 'km', `${runs.length} corse · ${ACTS.length} attività`),
-  ].join('');
+// ---------- Oggi ----------
+// come stai: HRV, FC a riposo, sonno e Body Battery della notte; semaforo e motivi (era "Come stai oggi" nel piano)
+function readiness() {
+  const hrv = HRV[TODAY] || HRV[addDays(TODAY, -1)], sl = SLP[TODAY], bb = SUM[TODAY]?.bodyBattery?.maxValue;
+  const rhr = SUM[TODAY]?.heartRate?.restingValue, rhr7 = avg([1, 2, 3, 4, 5, 6, 7].map(i => SUM[addDays(TODAY, -i)]?.heartRate?.restingValue ?? null));
+  const score = sl?.sleepScores?.overall?.value, lo = hrv?.baseline?.balancedLow, hi = hrv?.baseline?.balancedUpper;
+  const red = ['LOW', 'POOR'].includes(hrv?.status) || bb < 30 || score < 50;
+  const yellow = !red && (hrv?.status === 'UNBALANCED' || bb < 50 || (rhr && rhr7 && rhr > rhr7 + 4) || score < 65);
+  const why = [
+    hrv?.status && hrv.status !== 'BALANCED' && `HRV ${HRV_STATUS[hrv.status]?.[0].toLowerCase() || hrv.status}${lo ? ` (${nf(hrv.lastNightAvg)} ms, fascia ${lo}–${hi})` : ''}`,
+    score < 65 && `sonno ${hm(sl.sleepTimeSeconds)}, punteggio ${score}`,
+    rhr && rhr7 && rhr > rhr7 + 4 && `FC a riposo ${rhr}, ${nf(rhr - rhr7)} sopra la media`,
+    bb < 50 && `Body Battery ${bb}`,
+  ].filter(Boolean);
+  return { st: red ? 'critical' : yellow ? 'warning' : 'good', label: red ? 'Recupera' : yellow ? 'Con prudenza' : 'Via libera', why, hrv, sl, score, bb, rhr, rhr7, lo, hi };
+}
+// consiglio secondo la seduta di oggi: dura (qualità, medio, lungo, test, gara), facile o riposo
+const ADVICE = {
+  critical: { hard: 'Sposta la seduta di un giorno: oggi riposo o 30–40 minuti facili.', easy: 'Accorcia la facile, o riposa.', rest: 'Giornata di riposo: va bene così.' },
+  warning: { hard: 'La seduta sì, ma sul lato lento dei passi: se la FC sale presto, togli l’ultima ripetuta.', easy: 'Facile davvero: FC bassa, allunghi solo se le gambe girano.', rest: 'Riposo: stanotte dormi di più.' },
+  good: { hard: 'Segui la seduta come è scritta.', easy: 'Segui la seduta come è scritta.', rest: 'Giornata di riposo.' },
+};
+function status(R) {
+  const days = [...Array(14).keys()].map(i => addDays(TODAY, i - 13)), c14 = (map, f) => days.map(d => map[d] ? f(map[d]) ?? null : null);
+  const tile = (lbl, val, unit, foot, sp) => `<div class="kpi"><span class="lbl">${lbl}</span><span class="val">${val}<small>${unit}</small></span><span class="foot">${foot}</span>${sp}</div>`;
+  $('#status').innerHTML = `<div class="card-h"><h3>Come stai</h3><span class="status" style="--c:var(--${R.st})">${R.label}</span></div>
+    <p class="sub" style="margin-bottom:0">${!UI && R.why.length ? esc(R.why.join(' · ')) + ' · ' : ''}Ultima notte, e l’andamento di 14 giorni</p>
+    <div class="vit">
+      ${tile('HRV notte', nf(R.hrv?.lastNightAvg), 'ms', R.lo ? `fascia ${R.lo}–${R.hi}` : '', spark(c14(HRV, h => h.lastNightAvg)))}
+      ${tile('FC a riposo', nf(R.rhr), 'bpm', `media 7 giorni ${nf(R.rhr7)}`, spark(c14(SUM, s => s.heartRate?.restingValue)))}
+      ${tile('Sonno', hm(R.sl?.sleepTimeSeconds), '', `punteggio ${nf(R.score)}`, spark(c14(SLP, s => s.sleepTimeSeconds || null)))}
+      ${tile('Body Battery', nf(R.bb), '', 'massimo di oggi', spark(c14(SUM, s => s.bodyBattery?.maxValue)))}
+    </div>`;
+}
+// la seduta di oggi (o il riposo e la prossima), con struttura, consiglio e stato
+function today(R) {
+  const el = $('#today'), its = UI.itemsOn(TODAY_REAL), run = its.find(i => i.k === 's')?.x, rest = its.filter(i => i.k !== 's');
+  el.hidden = false;
+  const a = run && UI.actual(run), kind = !run ? 'rest' : run.type === 'E' ? 'easy' : 'hard';
+  const next = !run && UI.SESS.find(s => s.date > TODAY_REAL);
+  el.innerHTML = `<span class="label">${fmtDay(TODAY_REAL)}${run ? ` · ${P.weekLabel(run.week.start)} · ${esc(run.week.phase)}` : ''}</span>
+    <h2>${run ? esc(run.title) : 'Riposo'}</h2>
+    ${run ? `<p class="sub">${P.TYPES[run.type][0]} · ~${nf(run.km)} km · ${Math.round(run.sec / 60)} minuti</p>` : ''}
+    ${a ? `<p class="done-l">✓ Fatta: ${UI.doneTxt(a)} · FC ${nf(a.hr)}</p><p class="links">${a.acts.map(UI.actLink).join('<br>')}</p>`
+      : `<p class="advice" style="--c:var(--${R.st})">${ADVICE[R.st][kind]}${R.st !== 'good' && R.why.length ? `<small>${esc(R.why.join(' · '))}</small>` : ''}</p>`}
+    ${run && !a ? UI.stepsHtml(run) : ''}
+    ${rest.length || next ? `<div class="its">${rest.map(UI.chip).join('')}${next ? UI.chip({ k: 's', x: next }) : ''}</div>` : ''}
+    ${next ? `<p class="sub" style="margin-top:6px">Prossima corsa: ${fmtDay(next.date)}</p>` : ''}
+    ${run?.why ? `<details class="more"><summary>Perché questa seduta</summary><p>${esc(run.why)}</p></details>` : ''}
+    ${run ? `<div class="toggles"><button class="btn" type="button" data-open="s-${run.id}">Dettaglio completo</button></div>` : ''}`;
+}
+function week() {
+  const w = UI.weekOf(TODAY_REAL), el = $('#week');
+  if (!w) return;
+  const k = UI.weekKm(w);
+  el.hidden = false;
+  el.innerHTML = `<div class="card-h"><div><h3>Questa settimana · ${P.weekLabel(w.start)}</h3><p class="sub">${esc(w.phase)} · ${esc(w.focus || '')}</p></div>
+    <span class="sub" style="margin:0">${nf(k.ran)} di ${nf(k.plan)} km · <a href="piano.html${location.search}">tutto il piano</a></span></div>${UI.daysHtml(w)}`;
 }
 function hero() {
-  const P = window.PLAN, el = $('#hero');
-  const race = P?.races.find(r => r.date >= TODAY_REAL);
-  if (!race) { el.hidden = true; $('#kpis').className = 'kpis s12'; return; }
-  const next = P.sessions().find(s => s.date >= TODAY_REAL && s.date !== race.date);
+  const el = $('#hero'), race = P.races.find(r => r.date >= TODAY_REAL);
+  if (!race) return;
+  el.hidden = false;
   el.innerHTML = `<span class="label">Prossima gara</span><h2>${esc(race.name)}</h2>
-    <span class="sub" style="margin:0">${fmtDay(race.date)} · obiettivo ${esc(race.goal)}</span>
+    <span class="sub">${fmtDay(race.date)} · ${nf(race.km, race.km % 1 ? 1 : 0)} km</span>
     <div class="count"><b>${daysBetween(TODAY_REAL, race.date)}</b><span>giorni</span></div>
-    ${next ? `<a class="next" href="piano.html${location.search}#s-${next.id}"><span class="label">${daysBetween(TODAY_REAL, next.date) > 7 ? 'Prima seduta del nuovo piano' : 'Prossimo allenamento del piano'}</span><b>${esc(next.title)}</b><span>${fmtDay(next.date)} · ~${nf(next.km, next.km % 1 ? 1 : 0)} km</span></a>` : ''}
-    <a href="piano.html${location.search}" style="font-size:13px">Apri il piano gare</a>`;
+    <span class="goal">Obiettivo <b>${esc(race.goal)}</b> · passo <b>${esc(race.pace)}</b></span>
+    <a href="piano.html${location.search}">Gare e piano</a>`;
+}
+function oggi() {
+  const R = readiness();
+  status(R);
+  if (UI) { today(R); week(); hero(); }
+  recent();
 }
 function recent() {
   $('#recent').innerHTML = ALL_ACTS.slice(0, 10).map(a => `<button class="act" data-id="${a.activityId}">
@@ -253,15 +286,6 @@ function recent() {
     <span class="meta">${a.distance ? paceOf(a) + ' · ' : ''}FC ${nf(a.averageHR)}</span></button>`).join('');
 }
 
-chart('c-hrday', () => {
-  const h = D.heartRateDay; if (!h?.heartRateValues?.length) return null;
-  note('c-hrday', `${fmtDay(h.calendarDate)} · riposo ${h.restingHeartRate} · min ${h.minHeartRate} · max ${h.maxHeartRate} bpm`);
-  return opt({
-    tooltip: { trigger: 'axis', formatter: tipAxis(x => x + ' bpm') },
-    xAxis: { type: 'time', axisLabel: { formatter: '{HH}:{mm}' } }, yAxis: { type: 'value', min: 30 },
-    series: [lineS('FC', h.heartRateValues.filter(p => p[1] != null), '--s8', { ...area('--s8'), lineStyle: { color: v('--s8'), width: 1.5 } })],
-  });
-});
 chart('c-hrvnight', () => {
   const h = D.hrvNight; if (!h?.hrvReadings?.length) return null;
   const s = h.hrvSummary || {};
@@ -414,20 +438,6 @@ chart('c-stimes', () => {
     ],
   });
 });
-chart('c-sneed', () => {
-  const slept = col(SLP, s => s.sleepTimeSeconds ? +(s.sleepTimeSeconds / 3600).toFixed(2) : null);
-  const need = col(SLP, s => s.sleepNeed?.actual ? +(s.sleepNeed.actual / 60).toFixed(2) : null);
-  if (!slept.some(x => x != null)) return null;
-  return opt({ xAxis: dayAxis(), yAxis: { type: 'value', axisLabel: { formatter: x => x + 'h' } }, series: [{ ...BAR, name: 'Dormito', data: slept, itemStyle: { ...BAR.itemStyle, color: v('--accent') } }, lineS('Necessario', need, '--ref', { step: 'middle', lineStyle: { color: v('--ref'), width: 1.5 } })] }, x => hm(x * 3600));
-});
-const dayLine = (id, map, f, color, fmt = x => nf(x, 1)) => chart(id, () => {
-  const s = col(map, f); if (!s.some(x => x != null)) return null;
-  return opt({ grid: { left: 4, right: 10, top: 10, bottom: 4, containLabel: true }, xAxis: dayAxis(), yAxis: { type: 'value', scale: true }, series: [lineS('_', s, color, area(color)), lineS('media 7 giorni', rolling(s, 7), '--ref', { lineStyle: { color: v('--ref'), width: 1.5 } })] }, fmt);
-});
-dayLine('c-shr', SLP, s => s.avgHeartRate, '--s8', x => nf(x) + ' bpm');
-dayLine('c-sresp', SLP, s => s.averageRespirationValue, '--accent');
-dayLine('c-sstress', SLP, s => s.avgSleepStress, '--s4', x => nf(x));
-
 // ---------- Recupero ----------
 chart('c-hrv', () => {
   const night = col(HRV, h => h.lastNightAvg); if (!night.some(x => x != null)) return null;
@@ -465,10 +475,6 @@ chart('c-stress', () => {
   if (!rows[0].some(x => x != null)) return null;
   return opt({ xAxis: dayAxis(), yAxis: { type: 'value', axisLabel: { formatter: x => x + 'h' } }, series: stack(['Riposo', 'Basso', 'Medio', 'Alto'], ['--s1', '--st1', '--st2', '--st3'], rows) }, x => hm(x * 3600));
 });
-dayLine('c-stresslvl', SUM, stressLvl, '--st2', x => nf(x));
-dayLine('c-resp', SUM, s => s.respiration?.avgValue, '--accent');
-
-// ---------- Movimento ----------
 chart('c-steps', () => {
   const s = col(SUM, x => x.movement?.steps?.value), g = col(SUM, x => x.movement?.steps?.goal);
   if (!s.some(x => x != null)) return null;
@@ -485,17 +491,6 @@ chart('c-intensity', () => {
   o.series[1].markLine = { silent: true, symbol: 'none', lineStyle: { color: v('--ref'), type: 'dashed', width: 1 }, label: { formatter: `obiettivo ${goal}`, color: v('--text-2'), position: 'insideStartTop' }, data: [{ yAxis: goal }] };
   return o;
 });
-chart('c-kcal', () => {
-  const r = col(SUM, s => s.calories?.burnedResting), a = col(SUM, s => s.calories?.burnedActive);
-  if (!r.some(x => x != null)) return null;
-  return opt({ xAxis: dayAxis(), yAxis: { type: 'value' }, series: stack(['A riposo', 'Attive'], ['--s1', '--s2'], [r, a]) }, x => nf(x) + ' kcal');
-});
-chart('c-floors', () => {
-  const f = col(SUM, s => s.movement?.floorsAscended?.value); if (!f.some(x => x)) return null;
-  note('c-floors', `Media ${nf(avg(f), 1)} piani al giorno`);
-  return opt({ grid: { left: 4, right: 10, top: 10, bottom: 4, containLabel: true }, xAxis: dayAxis(), yAxis: { type: 'value' }, series: [{ ...BAR, name: 'Piani', data: f, itemStyle: { ...BAR.itemStyle, color: v('--accent') } }] }, x => nf(x));
-});
-
 // ---------- Corpo ----------
 chart('c-weight', () => {
   const w = (D.weight || []).flatMap(x => x.allWeightMetrics || []).filter(x => x.weight).sort((a, b) => a.date - b.date);
@@ -552,6 +547,7 @@ async function openActivity(id) {
       <div id="d-detail"><p class="sub">Carico il dettaglio…</p></div>
     </div>`;
   if (!dlg.open) dlg.showModal();
+  dlg.focus();  // il fuoco al pannello, non alla X
   dlg.scrollTop = 0;
   $('#d-close').onclick = () => dlg.close();
   const det = await loadDetail(id);
@@ -640,17 +636,24 @@ $('#drawer').addEventListener('close', () => { openId = null; closeDetail(); if 
 document.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (t && !t.closest('#drawer')) openActivity(+t.dataset.id); });
 
 // ---------- viste, filtri, avvio ----------
+// Oggi, oppure una scheda di Dati (VIEWS) con il suo periodo; i vecchi indirizzi (#panoramica, #sonno, #movimento) portano alla vista nuova
+const OLD = { panoramica: 'oggi', sonno: 'recupero', movimento: 'corpo' };
 function render() {
   scope();
   drawCharts(document.querySelector(`.view[data-view="${VIEW}"]`));
-  kpis(); hero(); recent(); prs(); actTable();
+  if (VIEW === 'oggi') oggi(); else { prs(); actTable(); }
 }
 function show(view) {
-  VIEW = VIEWS.some(x => x[0] === view) ? view : 'panoramica';
+  view = OLD[view] || view;
+  VIEW = VIEWS.some(x => x[0] === view) ? view : 'oggi';
+  const dati = VIEW !== 'oggi';
+  if (dati) store.set('dati', VIEW);
   document.querySelectorAll('.view').forEach(s => s.hidden = s.dataset.view !== VIEW);
-  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.view === VIEW));
-  revealNav();
-  $('#title').textContent = VIEWS.find(x => x[0] === VIEW)[1];
+  setNav(dati ? 'dati' : 'oggi');
+  const nav = $('.nav a[data-nav="dati"]'); if (nav && dati) nav.href = '#' + VIEW;
+  $('#title').textContent = dati ? VIEWS.find(x => x[0] === VIEW)[1] : 'Oggi';
+  $('#tabs').hidden = $('#range').hidden = !dati;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === VIEW));
   render();
   scrollTo({ top: 0 });
 }
@@ -658,17 +661,24 @@ function setRange(r) {
   RANGE = r; store.set('range', r);
   document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === r));
 }
-renderSidebar('dashboard', ALL_ACTS[0]?.ownerFullName, `Dati del ${new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}`);
+renderSidebar('oggi', ALL_ACTS[0]?.ownerFullName, `Dati del ${new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}`);
 $('#meta').textContent = ATHLETE === 'sample' ? 'Dati di esempio: atleta e numeri sono finti' : `Dati del ${new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' })}`;
 $('#range').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setRange(b.dataset.d); render(); } });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.v; });
 $('#q').addEventListener('input', actTable);
-// #attivita-<id> apre il dettaglio (link dal piano), ogni altro hash è una vista
-const route = () => { const m = location.hash.match(/^#attivita-(\d+)$/); m ? openActivity(+m[1]) : show(location.hash.slice(1)); };
+// #attivita-<id> apre il dettaglio di un'attività, #s-/#f-/#b-<data> una seduta del piano, ogni altro hash è una vista
+const route = () => {
+  const h = location.hash.slice(1), m = h.match(/^attivita-(\d+)$/);
+  if (m) return openActivity(+m[1]);
+  if (/^[sfb]-\d{4}-/.test(h)) return UI?.fromHash();
+  show(h);
+};
 addEventListener('hashchange', route);
 registerTheme();
 setRange(RANGE); staticCards();
-show(location.hash.startsWith('#attivita-') ? 'panoramica' : location.hash.slice(1));
-if (location.hash.startsWith('#attivita-')) route();
+const deep = /^#(attivita-|[sfb]-\d{4}-)/.test(location.hash);
+show(deep ? 'oggi' : location.hash.slice(1));
+if (deep) route();
 })();
 </script>
 </body>

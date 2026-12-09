@@ -1,4 +1,4 @@
-// Condiviso da dashboard.html, piano.html, forza.html, analisi.html e wiki.html: formattazione, sidebar, tema dei grafici, helper ECharts.
+// Condiviso da dashboard.html, piano.html, analisi.html e wiki.html: formattazione, navigazione, tema dei grafici, helper ECharts.
 
 // ---------- utilità ----------
 const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -36,46 +36,35 @@ const paceOf = a => {
   return nf(a.averageSpeed * 3.6, 1) + ' km/h';
 };
 
-// ---------- sidebar ----------
+// ---------- navigazione ----------
+// icone Lucide (sun, calendar-check, chart-column, trending-up, book)
 const ICONS = {
-  panoramica: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-  allenamento: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
-  corsa: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
-  sonno: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  recupero: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
-  movimento: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
-  corpo: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  oggi: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-2.93 1.41-1.41m11.32-11.32 1.41-1.41M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41"/>',
   piano: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
-  forza: '<path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>',
-  wiki: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  dati: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   analisi: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+  wiki: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
   ext: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
 };
 const icon = name => `<svg class="ico" viewBox="0 0 24 24">${ICONS[name]}</svg>`;
 // logo dm. del sito: tratti chiari, il puntino è l'unico verde
 const LOGO = '<svg class="logo" viewBox="7.5 12.5 108.8 68" role="img" aria-label="dm."><path d="M45,20V73M45,58A15,15 0 1 1 45,57.99M45,54A11,11 0 0 1 67,54V73M67,54A11,11 0 0 1 89,54V73" fill="none" stroke="#ecf3ee" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="107.7" cy="71.9" r="6.6" fill="#2fe37f"/></svg>';
-const VIEWS = [['panoramica', 'Panoramica'], ['allenamento', 'Allenamento'], ['corsa', 'Corsa'], ['sonno', 'Sonno'], ['recupero', 'Recupero e stress'], ['movimento', 'Movimento'], ['corpo', 'Corpo']];
-// page: 'dashboard', 'piano', 'forza', 'analisi' o 'wiki'
-function renderSidebar(page, who, foot) {
-  const base = page === 'dashboard' ? '' : 'dashboard.html' + location.search;
-  const link = (id, label) => `<a href="${id}.html${location.search}" data-view="${id}"${page === id ? ' class="active"' : ''}>${icon(id)}${label}</a>`;
+// cinque voci: Oggi e Dati sono viste di dashboard.html; Dati ha le sue schede (VIEWS)
+const NAV = [['oggi', 'Oggi'], ['piano', 'Piano'], ['dati', 'Dati'], ['analisi', 'Analisi'], ['wiki', 'Wiki']];
+const VIEWS = [['allenamento', 'Allenamento'], ['corsa', 'Corsa'], ['recupero', 'Recupero'], ['corpo', 'Corpo']];
+// active: una voce di NAV
+function renderSidebar(active, who, foot) {
+  const dash = (location.pathname.endsWith('dashboard.html') ? '' : 'dashboard.html') + location.search;
+  const href = { oggi: `${dash}#oggi`, dati: `${dash}#${store.get('dati') || 'allenamento'}` };
   $('#side').innerHTML = `
     <a class="brand" href="index.html" title="Tutti gli atleti">${LOGO}<span>Garmin<small>${esc(who || '')}</small></span></a>
-    <nav class="nav">
-      ${VIEWS.map(([id, label]) => `<a href="${base}#${id}" data-view="${id}">${icon(id)}${label}</a>`).join('')}
-      <div class="sep"></div>
-      ${window.PLAN ? link('piano', 'Piano gare') : ''}
-      ${window.PLAN?.strength ? link('forza', 'Forza') : ''}
-      ${link('analisi', 'Analisi')}
-      ${link('wiki', 'Wiki')}
-    </nav>
+    <nav class="nav">${NAV.filter(([id]) => id !== 'piano' || window.PLAN).map(([id, label]) =>
+      `<a href="${href[id] || id + '.html' + location.search}" data-nav="${id}"${id === active ? ' class="active"' : ''}>${icon(id)}${label}</a>`).join('')}</nav>
     <div class="side-foot"><span>${esc(foot || '')}</span>${window.garminSignOut ? '<button class="link" id="signout">Esci</button>' : ''}</div>`;
   $('#signout')?.addEventListener('click', window.garminSignOut);
-  revealNav();
 }
-// su telefono la barra scorre in orizzontale: porta in vista la voce attiva
-const revealNav = () => { const a = $('.nav a.active'); if (a) $('#side').scrollLeft = a.offsetLeft - 64; };
+const setNav = id => document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === id));
 
 // ---------- ECharts ----------
 // Geist, da app.css; in Node (check-plan.js, garmin-export.js) non c'è il DOM
@@ -83,7 +72,7 @@ const FONT = (typeof getComputedStyle === 'function' && getComputedStyle(documen
 const MONO = (typeof getComputedStyle === 'function' && getComputedStyle(document.documentElement).getPropertyValue('--mono').trim()) || 'monospace';
 // tema unico (scuro, come il sito): assi in Geist Mono, griglia appena visibile, tooltip vetro scuro
 function registerTheme() {
-  if (!window.echarts) return;  // wiki.html e forza.html non hanno grafici
+  if (!window.echarts) return;  // wiki.html non ha grafici
   const lbl = { color: v('--muted'), fontFamily: MONO, fontSize: 10.5 };
   const ax = { axisLine: { lineStyle: { color: v('--axis') } }, axisTick: { show: false }, axisLabel: { ...lbl, hideOverlap: true }, splitLine: { lineStyle: { color: v('--grid') } }, nameTextStyle: lbl };
   echarts.registerTheme('g', {
@@ -91,7 +80,8 @@ function registerTheme() {
     backgroundColor: 'transparent',
     textStyle: { fontFamily: FONT, color: v('--text-2') },
     legend: { textStyle: { color: v('--text-2'), fontSize: 12 }, pageIconColor: v('--accent'), pageIconInactiveColor: v('--faint'), pageTextStyle: lbl },
-    tooltip: { backgroundColor: 'rgba(17,23,20,.94)', borderColor: v('--line-strong'), borderWidth: 1, padding: [9, 12], textStyle: { color: v('--text-1'), fontSize: 12, fontFamily: FONT },
+    // confine: il tooltip resta dentro il grafico, su telefono non esce dallo schermo
+    tooltip: { confine: true, backgroundColor: 'rgba(17,23,20,.94)', borderColor: v('--line-strong'), borderWidth: 1, padding: [9, 12], textStyle: { color: v('--text-1'), fontSize: 12, fontFamily: FONT },
       extraCssText: 'border-radius:12px;box-shadow:0 16px 40px -10px rgba(0,0,0,.7);backdrop-filter:blur(10px)' },
     toolbox: { iconStyle: { borderColor: v('--faint') }, emphasis: { iconStyle: { borderColor: v('--accent'), textFill: v('--text-2') } } },
     categoryAxis: { ...ax, splitLine: { show: false } },

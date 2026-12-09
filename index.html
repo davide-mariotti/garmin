@@ -66,11 +66,11 @@ footer.site .bar { flex-wrap: wrap; }
 <script>
 // id = parametro ?a= usato dalle pagine (nome-cognome); sample = dati finti di sample.js, aperta a tutti
 const ATHLETES = [
-  { id: 'davide-mariotti', name: 'Davide Mariotti', plan: true, what: 'Dashboard, piano gare, forza e analisi da gara a gara.' },
+  { id: 'davide-mariotti', name: 'Davide Mariotti', plan: true, what: 'La seduta di oggi, il piano con corsa, forza e bici, i dati Garmin e l’analisi da gara a gara.' },
   { id: 'sample', name: 'Atleta Demo', demo: true, what: 'Un anno di dati generati nel browser: si guarda tutto, non si tocca niente di vero.' },
 ];
 document.getElementById('logo').innerHTML = LOGO;
-document.getElementById('views').innerHTML = VIEWS.map(([id, label]) => `<span>${icon(id)}${label}</span>`).join('');
+document.getElementById('views').innerHTML = NAV.map(([id, label]) => `<span>${icon(id)}${label}</span>`).join('');
 document.getElementById('athletes').innerHTML = ATHLETES.map(a => `
   <section class="card bib athlete${a.demo ? ' demo' : ''}">
     <span class="chip" style="--c:var(${a.demo ? '--text-2' : '--accent'})">${a.demo ? 'Pubblica · dati finti' : 'Privata · accesso con Google'}</span>
@@ -78,7 +78,7 @@ document.getElementById('athletes').innerHTML = ATHLETES.map(a => `
     <h2>${a.name}</h2><p>${a.what}</p>
     <div class="links">
       <a class="btn primary" href="dashboard.html?a=${a.id}">${a.demo ? 'Apri la demo' : 'Apri la dashboard'}</a>
-      ${a.plan ? `<a class="btn" href="piano.html?a=${a.id}">Piano gare</a>` : ''}
+      ${a.plan ? `<a class="btn" href="piano.html?a=${a.id}">Piano</a>` : ''}
     </div>
   </section>`).join('');
 </script>

@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Analisi</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -57,6 +57,20 @@
 .watch td:first-child { font-weight: 600; }
 .method { color: var(--muted); font-size: 13px; max-width: 90ch; }
 .method p { margin: 6px 0 0; }
+/* obiettivo a lungo termine: tappe del passo a 145 bpm (dal piano) */
+.dream h3 { margin: 2px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+.d-why { margin: 6px 0 0; color: var(--text-2); max-width: 80ch; }
+.d-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 14px 0 10px; }
+.d-steps div { padding: 10px 14px; box-shadow: 1px 0 0 var(--border), 0 1px 0 var(--border); display: flex; flex-direction: column; }
+.d-steps span { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.d-steps b { font-size: 34px; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+.d-steps small { color: var(--text-2); font-size: 12.5px; }
+.d-steps .now { background: var(--raised); }
+.d-ref { margin: 0; color: var(--muted); font-size: 13px; max-width: 90ch; }
+.d-also { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0 0; }
+.d-also div { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.d-also b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -.035em; }
+.d-also small { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
 @media (max-width: 600px) { .headline { font-size: 31px; } .race .count b { font-size: 46px; } }
 /* telefono: "da tenere d'occhio" in righe impilate, niente tabella da scorrere */
 @media (max-width: 700px) {
@@ -84,6 +98,8 @@
         <div class="card s7"><ol class="prio" id="prio"></ol></div>
         <div class="card s5"><h3>Da tenere d’occhio</h3><p class="sub">Dove sei oggi e dove devi arrivare</p><div class="table-wrap"><table class="watch" id="t-watch"></table></div></div>
       </div></section>
+
+    <section class="card dream" id="dream" hidden></section>
 
     <section><h2>Le gare</h2><p class="sec-sub">Il VDOT traduce ogni tempo in un livello di forma confrontabile tra distanze diverse, ma solo se la gara è a tutta (FC media almeno il 98% della soglia in mezza, il 92% in maratona): se è controllata, vale come minimo. Prima di ogni gara: i km corsi nei 7 giorni precedenti.</p>
       <div class="races" id="races"></div></section>
@@ -113,7 +129,7 @@
 <script>
 (async () => {
 const D = await garminData(), A = await garminAnalysis();
-await garminPlan();  // solo per la voce "Piano gare" nella barra laterale
+const P = await garminPlan();
 renderSidebar('analisi', (D?.activities || [])[0]?.ownerFullName, D ? `Dati del ${new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}` : '');
 registerTheme();
 if (!A) {
@@ -124,6 +140,17 @@ const C = A.coach || {}, pace = s => s ? clock(s) : '–', mY = iso => new Date(
 const span = (f, t) => `${mY(f)} – ${mY(t)}`;
 $('#sub').textContent = `${span(A.blocks[0].from, A.blocks.at(-1).to)} · ${A.races.length} gare · aggiornata il ${fmtDay(C.updated || A.generated.slice(0, 10))}`;
 $('#headline').textContent = C.headline || '';
+// obiettivo a lungo termine e secondari (dal piano): dove sei oggi e le tappe
+if (P?.dream) {
+  const d = P.dream;
+  $('#dream').hidden = false;
+  $('#dream').innerHTML = `<span class="label">Obiettivo a lungo termine</span><h3>${esc(d.title)}</h3><p class="d-why">${esc(d.why)}</p>
+    <div class="d-steps"><div class="now"><span>Oggi</span><b>${esc(d.now.pace)}</b><small>${esc(d.now.note)}</small></div>
+      ${d.steps.map(x => `<div><span>${esc(x.when)}</span><b>${esc(x.pace)}</b><small>a 145 bpm · VDOT ${x.vdot} · ${esc(x.race)}</small></div>`).join('')}</div>
+    <p class="d-ref">${esc(d.ref)} Lo misura il test aerobico a 145 nelle settimane di scarico.</p>
+    ${d.also ? `<div class="d-also">${d.also.map(a => `<div><span class="label">Anche</span><b>${esc(a.title)}</b>
+      <small>VDOT ${a.vdot} · oggi varresti ${esc(a.now)} · ${esc(a.when)}</small><small>${esc(a.how)}</small></div>`).join('')}</div>` : ''}`;
+}
 $('#verdict').innerHTML = (C.verdict || []).map(v => `<article><details class="more"><summary>${esc(v.title)}</summary><p>${esc(v.text)}</p></details></article>`).join('');
 
 // gare come pettorali; lo sforzo dice se il VDOT è la forma (a tutta) o solo un minimo (controllata)

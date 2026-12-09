@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wiki dei piani</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="app.css">
 <script src="common.js"></script>
 <script src="auth.js"></script>
+<script src="plan-ui.js"></script>
 <style>
 .wiki { display: grid; gap: 36px; }
 .wiki h2 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
@@ -45,6 +46,25 @@
 .bib li { scroll-margin-top: 90px; }
 .bib li:target { color: var(--text-1); }
 .bib b { color: var(--text-1); font-weight: 600; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.toc a { font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-2); }
+.toc a:hover { color: var(--text-1); border-color: var(--axis); text-decoration: none; }
+section[id] { scroll-margin-top: 20px; }
+.rules { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; color: var(--text-2); }
+.rules b { color: var(--text-1); }
+.zt td:first-child { font-weight: 600; }
+.zt td:last-child { white-space: normal; color: var(--text-2); }
+.cal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 12px; color: var(--text-2); font-size: 13.5px; }
+.cal b { color: var(--text-1); }
+.cal .big-vdot { font-size: 44px; font-weight: 600; letter-spacing: -.045em; line-height: 1; color: var(--text-1); }
+@media (max-width: 700px) {
+  .zt thead { display: none; }
+  .zt tbody { display: block; }
+  .zt tr { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 9px 0; border-bottom: 1px solid var(--grid); }
+  .zt td { padding: 0; border: 0; }
+  .zt td:first-child, .zt td:last-child { flex-basis: 100%; }
+  .zt td.num { text-align: left; color: var(--text-2); }
+}
 @media (max-width: 600px) {
   .dec article { grid-template-columns: 1fr; }
   .zrow { grid-template-columns: 14px 30px 1fr; }
@@ -67,7 +87,52 @@
         <li>Le <b>regole ferree</b> valgono per ogni piano: uno script le controlla prima di pubblicare il piano o caricare le sedute sull'orologio, e se una salta il piano non parte.</li>
         <li>Le <b>linee guida</b> danno solo un avviso: si possono superare, ma il motivo va scritto.</li>
         <li>Ogni scelta del piano finisce nel <b>registro delle decisioni</b>, con le regole e le fonti su cui si basa.</li>
+        <li>Le sedute di corsa e di forza vanno su <b>Garmin Connect</b> e sul Forerunner, con passo e FC come bersaglio, a blocchi di due o tre settimane. La bici del sabato la registra MyWhoosh.</li>
       </ol>
+      <nav class="toc" aria-label="Sezioni"><a href="#zone">Ritmi</a><a href="#forza" data-plan>Forza</a><a href="#regole">Regole ferree</a><a href="#linee-guida">Linee guida</a><a href="#decisioni">Decisioni</a><a href="#fonti">Fonti</a></nav>
+    </section>
+
+    <section id="zone">
+      <h2>Ritmi e zone</h2>
+      <p class="sec-sub">I passi vengono dalla VDOT (formule di Daniels e Gilbert), calcolata da gare e test a tutta; le frequenze cardiache dalla soglia. Dopo ogni test i ritmi si ricalibrano, e la calibrazione è una sola: quella del piano, che va anche sull’orologio. I colori sono le zone di Garmin Connect.</p>
+      <div class="card" id="paces" hidden><div class="cal" id="cal"></div><div class="table-wrap"><table class="zt" id="t-zones"></table></div></div>
+      <div class="card" style="margin-top:16px">
+        <div class="zrow"><i style="background:var(--z1)"></i><b>Z1</b><b>Recupero</b><span>Trotto tra le ripetute.</span></div>
+        <div class="zrow"><i style="background:var(--z2)"></i><b>Z2</b><b>Facile</b><span>Facili, lunghi e lento: il grosso dei chilometri.</span></div>
+        <div class="zrow"><i style="background:var(--z3)"></i><b>Z3</b><b>Medio</b><span>Sotto soglia, passo Massa e passo mezza.</span></div>
+        <div class="zrow"><i style="background:var(--z4)"></i><b>Z4</b><b>Soglia</b><span>Soglia e 4×4 norvegese: "comodamente duro".</span></div>
+        <div class="zrow"><i style="background:var(--z5)"></i><b>Z5</b><b>Massimo</b><span>Intervalli VO2max, ripetute brevi, allunghi e test.</span></div>
+      </div>
+    </section>
+
+    <section id="forza" hidden>
+      <h2>Forza</h2>
+      <p class="sec-sub">Martedì (A) e venerdì (B), subito dopo la corsa, con tappetino e due manubri da 10 kg. Le sedute sono anche sul Forerunner; nel Piano ognuna si apre con i suoi esercizi e il carico di quel giorno.</p>
+      <div class="bento">
+        <div class="card s6" id="ses-A"></div>
+        <div class="card s6" id="ses-B"></div>
+        <div class="card s6">
+          <h3>Le regole</h3>
+          <ol class="rules">
+            <li><b>Subito dopo la corsa</b>, non prima: la corsa resta la priorità, lunedì e giovedì restano di riposo.</li>
+            <li><b>Martedì poche gambe</b> (mercoledì c’è il 4×4), <b>venerdì le gambe</b>: sabato bici facile e il lungo arriva dopo 48 ore.</li>
+            <li><b>3 serie, 2 nelle settimane leggere</b>: scarichi, recuperi e settimane con gara o test.</li>
+            <li><b>Carico</b>: «2 × 10 kg» vuol dire un manubrio per mano, «1 × 10 kg» un manubrio solo. Sull’orologio c’è il totale. Negli esercizi a tempo per lato hai 10" per cambiare lato.</li>
+            <li><b>Mai nei 2 giorni prima di una gara o di un test, né nei 2 dopo una gara</b> (<a href="#r12">regola 12</a>).</li>
+            <li>Ogni serie si chiude con <b>2–3 ripetizioni ancora in canna</b>: forza, non sfinimento. Se il giorno dopo c’è una qualità e le gambe sono dure, togli una serie.</li>
+          </ol>
+        </div>
+        <div class="card s6">
+          <h3>Come progredire con 10 kg</h3>
+          <ol class="rules">
+            <li>Il peso non sale, quindi sale tutto il resto. Quando chiudi tutte le serie con 3 ripetizioni in canna, cambia una cosa sola, in quest’ordine.</li>
+            <li><b>Più lento</b>: discesa in 3–4 secondi e una pausa di 1 secondo in basso.</li>
+            <li><b>Più ripetizioni</b>: +2 a serie, fino a 15 sugli esercizi a una gamba.</li>
+            <li><b>Variante più dura</b>: split squat col piede dietro su una sedia (bulgaro), stacco a una gamba con due manubri, polpacci con ginocchio piegato.</li>
+            <li>Sull’orologio annota ripetizioni e peso a fine serie: la storia resta in Garmin Connect.</li>
+          </ol>
+        </div>
+      </div>
     </section>
 
     <section id="regole">
@@ -159,18 +224,6 @@
       </div>
     </section>
 
-    <section id="zone">
-      <h2>Ritmi e zone</h2>
-      <p class="sec-sub">I passi vengono dalla VDOT (formule di Daniels e Gilbert), calcolata da gare e test; le frequenze cardiache dalla soglia. Dopo ogni test i ritmi si ricalibrano; una maratona finita in crisi no, perché misura la resistenza che mancava e non la velocità. I colori delle zone sono quelli di Garmin Connect.</p>
-      <div class="card">
-        <div class="zrow"><i style="background:var(--z1)"></i><b>Z1</b><b>Riscaldamento</b><span>Trotto dei recuperi tra le ripetute.</span></div>
-        <div class="zrow"><i style="background:var(--z2)"></i><b>Z2</b><b>Facile</b><span>Facili e lunghi: comanda il passo (5:55–6:15), la FC fa solo da tetto a 155. Lento: recuperi dopo le gare, defaticamento del 4×4 e test a 145, dove comanda la FC (135–150).</span></div>
-        <div class="zrow"><i style="background:var(--z3)"></i><b>Z3</b><b>Aerobico</b><span>Tempo run, passo gara di Massa e della mezza.</span></div>
-        <div class="zrow"><i style="background:var(--z4)"></i><b>Z4</b><b>Soglia</b><span>Soglia, cruise interval e 4×4 norvegese (4 minuti al 90–95% della FC max): "comodamente duro".</span></div>
-        <div class="zrow"><i style="background:var(--z5)"></i><b>Z5</b><b>Massimo</b><span>Intervalli VO2max, ripetute brevi, allunghi e test.</span></div>
-      </div>
-    </section>
-
     <section id="decisioni">
       <h2>Registro delle decisioni</h2>
       <p class="sec-sub">Cosa è stato deciso nel piano, perché, e con quali regole e fonti. Dalla più recente.</p>
@@ -223,6 +276,24 @@ $('#dec').innerHTML = decisions.length ? decisions.map(d => `<article>
       <div class="refs">${(d.rules || []).map(r => `<a class="ref" href="#r${r}">Regola ${r}</a>`).join('')}${(d.sources || []).map(s => `<a class="ref" href="#src-${s}">${esc(SRC[s] || s)}</a>`).join('')}</div></div>
   </article>`).join('')
   : '<p class="sub" style="margin:0">Questo atleta non ha un piano gare. Per chi ce l’ha, qui c’è il registro delle scelte del piano: cosa è stato deciso, perché, con quali regole e fonti.</p>';
+if (P) {
+  const c = P.calib(), Z = P.zones(), UI = planUI(P, D);
+  $('#paces').hidden = false;
+  $('#cal').innerHTML = `<span class="big-vdot">${nf(c.vdot, 1)}</span><span>VDOT · soglia <b>${c.lthr} bpm</b> · FC max <b>${c.hrMax}</b></span>
+    <span>Potenziale: ${[['10 km', 10000], ['mezza', 21097.5], ['32 km', 32000]].map(([l, m]) => `${l} <b>${clock(P.raceTime(c.vdot, m))}</b>`).join(' · ')}</span>
+    <span style="flex-basis:100%;font-size:12.5px;color:var(--muted)">Da: ${esc(c.vdotSource)}</span>`;
+  $('#t-zones').innerHTML = `<thead><tr><th>Zona</th><th class="num">Passo</th><th class="num">FC</th><th>A cosa serve</th></tr></thead><tbody>` +
+    ['E', 'L', 'EZ', 'ST', 'G32', 'MP', 'HMP', 'T', 'N', 'I', 'R', 'S'].map(k => { const z = Z[k]; return `<tr><td><span class="sw" style="background:var(--z${z.lvl})"></span>${esc(z.name)}</td><td class="num">${paceRange(z.pace) || '–'}</td><td class="num">${hrRange(z.hr) || '–'}</td><td>${esc(z.desc)}</td></tr>`; }).join('') + '</tbody>';
+  // le due sedute tipo: la versione da 3 serie della A e della B
+  if (UI.STR.length) {
+    $('#forza').hidden = false;
+    for (const k of ['A', 'B']) {
+      const f = UI.STR.findLast(x => x.kind === k && x.sets === 3 && x.legs === 2) || UI.STR.find(x => x.kind === k), light = UI.STR.find(x => x.kind === k && x.sets === 2);
+      $(`#ses-${k}`).innerHTML = `<h3>Forza ${k} · ${{ tue: 'martedì', fri: 'venerdì' }[f.day]}</h3><p class="sub">${esc(f.label)} · ${mins(f.sec)} con 3 serie${light ? `, ${mins(light.sec)} con 2` : ''} · su Garmin «${esc(f.name)}»</p>
+        <p style="margin:0 0 12px;color:var(--text-2)">${esc(f.why)}</p>${UI.exTable(f)}`;
+    }
+  }
+} else document.querySelectorAll('[data-plan]').forEach(a => a.hidden = true);
 renderSidebar('wiki', (D?.activities || [])[0]?.ownerFullName, D ? `Dati del ${new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}` : '');
 registerTheme();
 if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
