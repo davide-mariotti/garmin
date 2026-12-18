@@ -35,7 +35,8 @@ for (const w of P.weeks) {
   build = down ? 0 : build + 1;
   if (build > 3) errors.push(`${w.start} ${build}ª settimana di carico di fila: serve uno scarico ≤ ${nf(ref3 * 0.8)} km`);
   if (down && ss.filter(s => QUALITY.includes(s.type)).length > 1 && !ss.some(s => s.type === 'G')) warnings.push(`${w.start} settimana di scarico con più di una qualità`);
-  // 4. sedute dure: al massimo 2 a settimana (qualità, test, gara) più un medio in Z3, mai due giorni di fila (contando lungo e medio)
+  // 4. sedute dure: al massimo 2 a settimana (qualità, test, gara) più un medio in Z3, mai due giorni di fila (contando lungo e medio);
+//    una seduta con `exception: 'motivo'` (scelta di Davide) passa con un avviso
   if (ss.filter(s => HARD.includes(s.type)).length > 2) errors.push(`${w.start} più di 2 sedute dure`);
   if (ss.filter(s => MID.includes(s.type)).length > 1) errors.push(`${w.start} più di un medio in Z3`);
   // 6. al massimo 4 sedute a settimana (Davide non riesce a farne 5)
@@ -66,7 +67,7 @@ for (const s of S) {
   if (max30 && s.km > max30 * 1.1 + 0.05) (s.type === 'G' ? warnings : errors).push(`${s.date} ${s.title}: ${nf(s.km, 1)} km, ${pct(s.km / max30 - 1)} sulla corsa più lunga dei 30 giorni prima (${nf(max30, 1)} km), limite +10%`);
 }
 for (const [ph, [yes, no]] of Object.entries(spec)) if (yes < Math.round((yes + no) * 2 / 3)) warnings.push(`${ph}: lungo specifico in ${yes} settimane di carico su ${yes + no} (riferimento 2 su 3)`);
-S.forEach((s, i) => { const n = S[i + 1]; if (n && daysBetween(s.date, n.date) === 1 && [...HARD, ...MID, 'L'].includes(s.type) && [...HARD, ...MID, 'L'].includes(n.type)) errors.push(`${s.date} e ${n.date}: due sedute dure di fila (${s.title}, ${n.title})`); });
+S.forEach((s, i) => { const n = S[i + 1]; if (n && daysBetween(s.date, n.date) === 1 && [...HARD, ...MID, 'L'].includes(s.type) && [...HARD, ...MID, 'L'].includes(n.type)) (n.exception ? warnings : errors).push(`${n.exception ? 'Eccezione voluta (' + n.exception + '): ' : ''}${s.date} e ${n.date}: due sedute dure di fila (${s.title}, ${n.title})`); });
 // 5. avvicinamento alle gare: settimana prima ≤ 80% e settimana gara (senza la gara) ≤ 60% del picco delle 4 settimane precedenti, qualità mantenuta
 for (const g of S.filter(s => s.type === 'G')) {
   const raceWeek = g.week.start, before = addDays(raceWeek, -7), peak = prevMax(before, 4);
